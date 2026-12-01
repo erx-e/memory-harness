@@ -16,7 +16,8 @@ reales con huecos y **falla** si una pasa de `pending` con ellos. La marca
 1. **`docs/brief.md`**: se rellena preguntando, no deduciendo. El porqué y
    los límites no están en el código. Pregunta al humano lo mínimo: qué es
    el proyecto y qué problema resuelve, quién lo usa y qué necesita, qué no
-   debe hacer todavía, y cómo sabrá que funciona. Escribe sus respuestas sin
+   debe hacer todavía, qué es sensible (lo que además pide su aprobación del
+   plan) y cómo sabrá que funciona. Escribe sus respuestas sin
    adornarlas. Si prefiere no responder ahora, sigue adelante y anótalo como
    `Q<n>` en `progress/pending.md`.
 2. **`docs/architecture.md`, `docs/conventions.md` y `docs/verification.md`**:
@@ -72,7 +73,12 @@ reales con huecos y **falla** si una pasa de `pending` con ellos. La marca
    cómo se escribe una propiedad, cómo se suben sus iteraciones y cómo se
    repite un fallo, con comandos comprobados. Si el humano la deja para
    después, anótala como `D<n>`.
-4. **Ejemplo**: si el proyecto ya tiene código propio o su stack no es
+4. **Copias**: si se usa Herdr, revisa el bloque «Proyecto» de
+   `herdr-feature.sh` (repositorios de código dentro del home, config local que
+   la copia necesita y qué se instala en ella) y la tabla de candados de
+   `docs/herdr.md`. `repos` distinto de vacío obliga además a cambiar
+   `CODE_PATHS` en `init.sh` y las carpetas de H1.
+5. **Ejemplo**: si el proyecto ya tiene código propio o su stack no es
    Python, retíralo ahora (sección siguiente). Si empieza de cero y usa
    Python, se queda hasta el cierre de la primera feature real.
 

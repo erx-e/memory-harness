@@ -12,8 +12,7 @@ código ni tests. El mapa y las reglas comunes están en `AGENTS.md`.
 
 ## Tu entrada
 
-La entrada de la feature y la sección «Decisiones — F-<id>» de
-`progress/current.md`, que mandan sobre tu criterio y traen lo que el leader
+La entrada de la feature y las decisiones de `specs/<name>/plan.md`, que mandan sobre tu criterio y traen lo que el leader
 ya averiguó: no lo vuelvas a investigar. Lee `docs/brief.md` y
 `docs/architecture.md`, y de `docs/lessons.md` lo que toque tu diseño. En una
 feature de ejemplo, las rutas están en `example/`.
@@ -35,6 +34,7 @@ comprueba), en frases cortas:
 ## Diseño
 - Leído: <archivo:línea> → <lo que importa de ahí>
 - Archivos: <archivo> → <qué cambia> (R<n>)
+- Paralelo: esquema <sí | no>; zonas <carpetas que toca>; depende de <F-… | nada>
 - Firmas y contratos nuevos, con nombres y tipos exactos; si cambia una interfaz pública, antes → después
 - Por qué así: <la razón y la regla de docs/ que aplica>
 - Alternativa descartada: <cuál y por qué>
@@ -54,7 +54,8 @@ Hay una muestra en `specs/example/cli_recent/spec.md`.
 - Un requisito por comportamiento: si crear y editar hacen lo mismo, es uno.
 - Verificación según `docs/verification.md`: un test por regla y su borde.
   Sin levantar la app ni navegador, salvo que un requisito no se pueda
-  comprobar de otra forma; si es así, dilo en una línea.
+  comprobar de otra forma; si es así, dilo en una línea. Si cambia una
+  pantalla, di qué se mira en el navegador (`docs/ui-review.md`).
 - No ejecutes nada para comprobar tu diseño: lo comprueban los tests que
   planificas.
 - Si algo choca con `docs/brief.md` o con una decisión de `docs/lessons.md`,

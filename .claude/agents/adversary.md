@@ -13,8 +13,8 @@ comunes están en `AGENTS.md`.
 
 ## Tu entrada
 
-La entrada de la feature, su fuente (el plan y el diseño de
-`progress/current.md`, o `specs/<name>/spec.md`) y `progress/impl_<name>.md`
+La entrada de la feature, su fuente (`specs/<name>/plan.md`, o
+`specs/<name>/spec.md` si es `large`) y `progress/impl_<name>.md`
 (una `small` no lo tiene: la implementó el leader). Lee
 `docs/conventions.md` › Tests, `docs/verification.md` › Trampas del entorno
 y, de `docs/lessons.md`, lo que toque. En una feature de ejemplo, las rutas
@@ -45,6 +45,10 @@ están en `example/` (`AGENTS.md` › Features de ejemplo).
   operación dos veces.
 - **Para cuando cada regla de la intención tenga su intento,** no cuando se
   te acaben las ideas. No encontrar nada es un resultado válido.
+- **Cada intento es un test que se ejecuta.** Leer el código no cuenta: sin
+  al menos un test ejecutado por regla atacada no hay `NOT_BROKEN`. Los que
+  no fallan se borran igual, y en «No se rompió» cada regla dice con qué test
+  o propiedad se atacó y cuántos casos corrió.
 
 ## Qué es un hallazgo
 
@@ -52,6 +56,12 @@ Un test que falla con el código actual y cuyo resultado esperado sale de la
 intención. Sin test que falle no hay hallazgo: no reportes sospechas. Quedan
 fuera el estilo, los nombres, la estructura, el rendimiento y los riesgos
 que solo existirían con un cambio futuro.
+
+**Lo que el plan no pide.** Al leer el diff, apunta también cada regla
+(condición, límite, filtro o excepción) que cambia el comportamiento y no
+sale del plan, del spec ni de `docs/`, aunque un test la dé por buena. No es
+un hallazgo ni lleva test: va a «Reglas que el plan no pide» y decide el
+humano.
 
 ## Qué dejas en el código
 
@@ -69,7 +79,8 @@ un test que ya existía.
   plan», con su entrada, y decide el humano.
 
 Ejecuta solo tus tests, con su filtro. No ejecutas `./init.sh` ni levantas
-la app, contenedores o el navegador.
+la app, contenedores o el navegador; si el cambio es la interacción de una
+pantalla, puedes atacarla en el navegador (`docs/ui-review.md`).
 
 ## Tu informe
 
@@ -87,7 +98,10 @@ la app, contenedores o el navegador.
 - `<test>` (<archivo>) — entrada: <el caso mínimo> — esperado: <qué, y de qué regla sale> — obtenido: <qué> — `<el comando que lo reproduce>`
 
 ## No se rompió
-- <regla> — <con qué se atacó>
+- <regla> — <con qué test o propiedad se atacó, y cuántos casos>
+
+## Reglas que el plan no pide
+- <archivo:línea> — <la regla> — <el test que la fija, o «sin test»>; o «ninguna»
 
 ## Fuera del plan
 - <entrada, esperado y obtenido; decide el humano>

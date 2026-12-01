@@ -41,7 +41,9 @@ el humano. Un cambio `trivial` no es una feature: no entra en la cola
 - **Levantar la app o servicios (contenedores, base de datos, API) y el
   navegador: en ningún tamaño por defecto.** Solo si algo no se puede
   comprobar de otra forma (tests, compilación, lectura del código) y el plan
-  o el spec aprobado lo justifica.
+  o el spec lo justifica. La excepción: un cambio que crea una pantalla o
+  cambia su aspecto o su interacción se mira en el navegador, con capturas y
+  datos de prueba (`docs/ui-review.md`).
 - **`./init.sh` completo, una vez por feature, al final** (y otra tras
   arreglar lo que falle o lo que rompa el adversary). Mientras trabajas, solo
   los tests que tocas. Lo ejecuta quien implementa; en verde, anota qué

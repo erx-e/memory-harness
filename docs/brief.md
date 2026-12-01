@@ -27,6 +27,11 @@
 - **<Lo que queda fuera.>** <Por qué, y qué tendría que pasar para
   reconsiderarlo.>
 
+## Qué es sensible
+
+Lo que toca dinero, datos personales, permisos o credenciales lo es siempre.
+Además: <lo propio del proyecto que pide la aprobación del plan y un reviewer>.
+
 ## Cómo se mide el éxito
 
 <Qué resultado demuestra que el proyecto cumple su propósito. No cuentes

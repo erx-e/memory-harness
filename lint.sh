@@ -13,7 +13,7 @@
 #
 # Tiene dos bloques:
 #   Proyecto  el análisis estático del proyecto real. Lo escribe el leader al
-#             preparar el proyecto (docs/project-setup.md, paso 4).
+#             preparar el proyecto (docs/project-setup.md, paso 3).
 #   Ejemplo   las reglas mecánicas de docs/example/, solo sobre los archivos
 #             del ejemplo. Se borra al retirar el ejemplo.
 

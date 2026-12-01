@@ -1,0 +1,5 @@
+Origen: https://github.com/cursor/plugins (commit eb55343), pstack/skills/in-your-own-words
+Licencia: MIT, ver LICENSE (Copyright (c) 2026 Lauren Tan)
+Instalada: 2026-12-01, sin modificaciones. Solo se ejecuta si el humano escribe /in-your-own-words.
+Uso: el leader hace lo mismo por su cuenta en cada diseño (.claude/agents/leader.md › Entrevista, «Con tus palabras,
+primero»), sin parada aparte, y lo confirmado queda como «Objetivo» en specs/<name>/plan.md.

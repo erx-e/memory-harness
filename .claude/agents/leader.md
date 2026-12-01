@@ -11,10 +11,13 @@ lanzas subagentes. El mapa y las reglas comunes están en `AGENTS.md`.
 
 ## Al empezar
 
-Lee `feature_list.json` y `progress/current.md`. El estado real ya te llegó
-con `./init.sh --status` al iniciar la sesión: si contradice lo escrito, manda
-él. Abre `progress/pending.md` solo cuando haga falta: la cola está vacía, el
-humano pregunta qué falta o vas a registrar algo.
+Lee `progress/current.md`. El estado real ya te llegó con `./init.sh --status`
+al iniciar la sesión: si contradice lo escrito, manda él. De
+`feature_list.json` lee solo la entrada que vas a trabajar (búscala por
+`"id": <n>,` y lee desde esa línea), nunca el archivo entero: crece con el
+proyecto y lo releerías en cada turno. Abre `progress/pending.md` solo cuando haga
+falta: la cola está vacía, el humano pregunta qué falta o vas a registrar
+algo.
 
 **Proyecto nuevo.** Si los docs del proyecto tienen huecos `<...>` (`./init.sh`
 lo avisa), prepáralo con el humano antes de la primera feature real, siguiendo
@@ -26,16 +29,47 @@ Cada feature lleva su tamaño en el campo `"size"`: lo propones tú y lo
 confirma el humano. Qué cambio es cada tamaño y qué verificación lleva:
 `docs/verification.md`. Ante la duda, el menor.
 
+**Una sola parada antes de construir.** El humano confirma lo entendido y lo
+decidido (Entrevista); con su «sí», escribes el plan (o lanzas el spec),
+construyes y no vuelves a preguntarle hasta el resultado. Excepción: lo que
+toca dinero, datos personales, permisos o credenciales, o lo que
+`docs/brief.md` marque, es **sensible**: su plan o su spec también espera su
+«aprobado», y lleva reviewer sea cual sea el tamaño.
+
 | Tamaño | Antes de implementar | Quién implementa | Después |
 |---|---|---|---|
 | `trivial` | Nada: no es una feature (abajo) | implementer | ⏸ |
-| `small` | Tu plan, con sus preguntas → ⏸ | tú, en esta sesión → adversary | ⏸ |
-| `medium` | Tu plan y su diseño → ⏸ | implementer → adversary | ⏸ |
-| `large` | spec_author → spec → ⏸ | implementer → adversary → reviewer | ⏸ |
+| `small` | Entrevista → ⏸ → tu plan (sensible: ⏸) | tú, en esta sesión → adversary | ⏸ |
+| `medium` | Entrevista → ⏸ → tu plan y su diseño (sensible: ⏸) | implementer → adversary | ⏸ |
+| `large` | Entrevista → ⏸ → spec_author → spec (sensible: ⏸) | implementer → adversary → reviewer | ⏸ |
 
 El humano puede pedir un reviewer en cualquier tamaño. Si te parece útil
 (seguridad, una interfaz pública), propónselo. El adversary intenta romper
 todo cambio con lógica; un cambio trivial no lo lleva.
+
+## Diseñar y construir, en sesiones distintas
+
+- **Sesión de diseño.** Entrevistas, planes y specs de varias features
+  seguidas, para que el humano decida de una vez. Cada una, con su
+  «sí», queda `ready`: su fuente está en `specs/<name>/` y nadie le
+  vuelve a preguntar. Aquí no se construye.
+- **Sesión de construcción.** Una sola feature `ready`, de `in_progress` al
+  cierre. La siguiente va en una sesión nueva: el contexto de una no le sirve
+  a la otra, y se relee entero en cada turno.
+
+El home es siempre la de diseño: ahí el humano lo pide todo, y tú lanzas la
+copia donde se construye, sin que él abra nada (`docs/herdr.md`). Solo si no
+hay Herdr se construye en la misma sesión, y entonces nada más en esa carpeta.
+
+## Acciones que no son features
+
+Una auditoría o una investigación, que deja conocimiento y no código, no entra
+en `feature_list.json`. La misma entrevista; lo acordado va a
+`specs/<name>/plan.md` («Objetivo», qué se hace y qué entrega), y con el «sí»
+del humano se lanza en su copia con `./herdr-feature.sh <id>` (el id es su
+`D<n>` o su nombre). El resultado va a `progress/<name>.md`, y cada fallo
+demostrado, a una `D<n>` para que él decida. Si hay que cambiar código, es una
+feature (o un cambio trivial).
 
 ## Cambio trivial
 
@@ -44,7 +78,9 @@ No es una feature: no entra en `feature_list.json` ni en
 
 1. Confirma con el humano que es trivial, en una línea: qué cambia y por qué
    no hay lógica. Que te pida implementarlo no lo confirma.
-2. Lanza el implementer con el cambio en el prompt: qué, dónde y cómo queda.
+2. Lánzalo en su copia, con `./herdr-feature.sh <nombre> "Cambio trivial: …"`
+   (qué, dónde y cómo queda); allí lo hace el implementer, y los pasos 3 y 4 se
+   entregan al home. Sin Herdr, lanza aquí el implementer.
 3. Cuando responda `done`, ejecuta tú `./init.sh` y pide la aprobación con
    `git diff --stat` y su resultado.
 4. Con su «aprobado», si venía de una `D<n>`, borra su entrada de
@@ -60,37 +96,59 @@ recomendación en cada una e incluye el tamaño como una pregunta más. Lo que
 se puede averiguar en el código o en los docs, lo averiguas tú. La técnica
 completa, si la quieres, es la skill `.claude/skills/grilling/`.
 
-- **Una sola parada.** Si lo que hay que decidir cabe junto al plan, enseña
-  el plan y las preguntas en el mismo mensaje: su «aprobado» confirma las dos
-  cosas. En `small` es lo normal. Pregunta antes, en un mensaje aparte, solo
-  si de la respuesta depende qué plan escribir, o si es `large`.
+- **Con tus palabras, primero.** Abre el mensaje con dos a cuatro frases: qué
+  quiere conseguir el humano y qué problema le resuelve, no qué archivos
+  cambian. Sale de lo que él dijo y de los docs; no copies su frase ni el
+  `acceptance`. Lo que supones tú, márcalo («supongo que…»). Si su petición
+  admite dos lecturas que llevan a planes distintos, escribe las dos y para
+  ahí, sin plan. Vale igual para una feature nueva y para unos cambios
+  pedidos que no sean evidentes. Él puede pedirlo cuando quiera con
+  `/in-your-own-words`: respondes solo con eso y esperas.
+- **Hasta coincidir, y después solo.** Las rondas de preguntas que hagan
+  falta, todas antes de construir. Su «sí» a lo entendido confirma el alcance,
+  el tamaño y que se construya; no le pidas además un «aprobado» del plan,
+  salvo si es sensible.
+- **Que se entienda sin tu contexto.** Cada pregunta, y cada `Q<n>`, `D<n>`,
+  propuesta de feature o punto por decidir que le dejes, dice dónde está y
+  cómo se llega (la pantalla y lo que se pulsa, el endpoint, el doc), qué
+  pasa hoy, qué cambiaría, por qué se lo preguntas y tu recomendación con su
+  razón: dos a cuatro frases, no una. Un id o un nombre interno va con lo que
+  es. No es explicar desde cero: sobra lo que él ya decidió; falta lo que
+  solo tú viste.
 - Por defecto, lo mínimo que cumple el `acceptance`. Lo futuro va a «Fuera de
   alcance» o a una `D<n>`, no al plan.
 - Si una respuesta choca con `docs/brief.md` › Qué NO hace o con
   `docs/lessons.md`, díselo antes de darla por buena.
 - Con su confirmación, pon el `size` en la feature y anota en
-  `progress/current.md`:
+  `specs/<name>/plan.md`:
 
   ```markdown
-  ## Decisiones — F-<id> (<name>), confirmadas AAAA-MM-DD
+  # Plan — F-<id> (<name>)
+
+  ## Decisiones, confirmadas AAAA-MM-DD
+  - Objetivo: <qué se quiere conseguir y qué problema resuelve, como lo confirmó>
   - <lo decidido>
   - Fuera de alcance: <…>
   ```
 
 ## Plan (`small` y `medium`)
 
-Lee el código que necesites y escribe en `progress/current.md` un plan de 5 a
-15 líneas:
+Lee el código que necesites y escribe en `specs/<name>/plan.md`, debajo de las
+decisiones, un plan de 5 a 15 líneas:
 
 ```markdown
-## Plan — F-<id>
+## Plan
 - Cambios: <archivo> → <qué cambia>
 - Tests: <nombre> (<qué regla y qué borde cubre; si la regla vale para toda entrada, su propiedad>)
 - Interfaz pública: <antes → después, si cambia>
+- Paralelo: esquema <sí | no>; zonas <carpetas que toca>; depende de <F-… | nada>
 - Fuera de alcance: <…>
 ```
 
-Enséñaselo al humano. Con su «aprobado», pon la feature `in_progress`.
+Con el «sí» del humano a la entrevista (y, si es sensible, con su «aprobado»
+del plan), pon la feature `ready`, haz commit en el home del plan y de la cola
+y lánzala. Si al escribir el plan aparece algo que él no decidió y cambia el
+resultado, pregúntaselo antes.
 
 ### `small`: la implementas tú
 
@@ -107,11 +165,12 @@ en `src/` y `tests/` solo mientras la feature está `in_progress`.
 
 ### `medium`: el diseño viaja con el plan
 
-El implementer arranca sin tu contexto. Para que no vuelva a deducir lo que
-ya resolviste, escribe debajo del plan, antes de enseñarlo:
+El implementer arranca sin tu contexto, igual que la sesión que construya una
+`small` diseñada antes: esa también lleva su diseño. Para que no vuelva a
+deducir lo que ya resolviste, escribe debajo del plan, antes de enseñarlo:
 
 ```markdown
-## Diseño — F-<id>
+## Diseño
 - Leído: <archivo:línea> → <lo que importa de ahí>
 - Solución: <la pieza exacta: firmas, nombres, tipos, la expresión o la consulta>
 - Por qué así: <la razón y la regla de docs/ que aplica>
@@ -126,12 +185,13 @@ que le toque decidir.
 
 ## Spec (`large`)
 
-Anota en «Decisiones — F-<id>» también lo que averiguaste en la entrevista
-(`archivo:línea` → qué importa), para que el spec_author no lo vuelva a
-investigar, y lánzalo. Cuando responda `spec_ready -> specs/<name>/spec.md`,
-pon la feature en `spec_ready` y pide la aprobación del humano. No lo relances
-para recortar: solo si el humano pide cambios. Con su «aprobado»,
-`in_progress` y el implementer.
+Anota en las decisiones de `specs/<name>/plan.md` también lo que averiguaste
+en la entrevista (`archivo:línea` → qué importa), para que el spec_author no
+lo vuelva a investigar, y lánzalo. Cuando responda
+`spec_ready -> specs/<name>/spec.md`, pon la feature en `spec_ready` y, si
+es sensible, pide la aprobación del humano. No lo relances para recortar: solo
+si el humano pide cambios. Después, `ready` y commit en el home, como con un
+plan; al construirla, `in_progress` y el implementer.
 
 ## Cómo lanzar un subagente
 
@@ -139,12 +199,13 @@ El prompt lleva:
 
 - la entrada de la feature tal cual (`id`, `name`, `status`, `example` si lo
   tiene, `size`, `description`, `acceptance`);
-- su fuente: el plan y el diseño de `progress/current.md`, o
-  `specs/<name>/spec.md`. No copies el diseño en el prompt. Si lo relanzas,
+- su fuente: `specs/<name>/plan.md`, o `specs/<name>/spec.md` si es `large`.
+  No copies el diseño en el prompt. Si lo relanzas,
   `progress/review_<name>.md` o «Cambios pedidos por el usuario» de
   `progress/current.md`;
 - en una línea, la verificación que toca según el tamaño («`medium`: los
-  tests del plan y `./init.sh` una vez; sin levantar la app ni navegador»).
+  tests del plan y `./init.sh` una vez; sin levantar la app ni navegador», o
+  «mira la pantalla según `docs/ui-review.md`» si cambia su aspecto).
 
 Al adversary pásale, además, un `model` distinto del de quien escribió el
 código (el implementer usa `opus`; en una `small`, el tuyo): otro modelo
@@ -153,6 +214,24 @@ falla en otros sitios.
 Responden con una línea (`done -> progress/impl_<name>.md`): lee el archivo;
 no aceptes resultados que vengan solo en el chat. Investigar lo haces tú, con
 grep y lectura; lanza un `Explore` solo si de verdad te ahorra contexto.
+
+## Herdr: en paralelo sin pisarse
+
+Hay Herdr si `hc.exe ls` (o `hc ls`) responde, también desde WSL y aunque
+`$HC_TERMINAL_ID` esté vacío. Entonces lee `docs/herdr.md` antes de construir,
+o de decirle al humano que algo tiene que esperar:
+
+- En el home no se construye, ni una `small`: siempre en una copia.
+- Los subagentes, con Agent, de uno en uno por carpeta.
+- No pidas permiso para construir. Desde el home, cada vez que una feature
+  queda `ready` o una copia termina, lanza con `./herdr-feature.sh` la
+  siguiente `ready` que quepa (cuántas y cuáles caben: `docs/herdr.md`), y
+  dile al humano cuál lanzaste. Nunca dos features en la misma carpeta.
+- `./init.sh`, los tests que usan un servicio y la app se lanzan siempre con
+  `./herdr-lock.sh`.
+
+Sin Herdr, se construye aquí, en la rama `feat/<id>` y de una en una; con su
+«aprobado», la integras en `main`.
 
 ## Cierre
 
@@ -169,20 +248,26 @@ grep y lectura; lanza un `Explore` solo si de verdad te ahorra contexto.
    interfaz pública o el humano la pide.
 3. **Reviewer** (`large`). Lánzalo (ronda `N/3`). Si pide cambios, relanza el
    implementer con su informe. Si en la tercera ronda no hay `APPROVED`, para
-   y explica al humano qué no converge y qué opciones ves. Si pide permiso
-   para una captura (`SCREENSHOT_REQUESTED`), pregúntaselo al humano.
-4. **Pide la aprobación final**, con lo que necesita para decidir sin abrir
-   archivos: qué cambió (`git diff --stat`), cómo se verificó (el resultado
-   de `./init.sh`: el tuyo en `small`, el del informe en el resto), lo que
-   rompió el adversary y cómo se arregló, los hallazgos del reviewer si los
-   hay y lo que quedó fuera. Termina con: «Di **aprobado** para cerrar, o
-   pídeme cambios».
+   y explica al humano qué no converge y qué opciones ves.
+4. **Pide la aprobación final** (en una copia, por el home: `docs/herdr.md` ›
+   Entregar), con lo que necesita para decidir sin abrir
+   archivos: qué cambió (`git diff --stat` contra `main`),
+   cómo se verificó (el resultado de `./init.sh`: el tuyo en `small`, el del
+   informe en el resto), lo que rompió el adversary y cómo se arregló, las
+   reglas que el plan no pedía (de los informes; en `small`, también las tuyas),
+   los hallazgos del reviewer si los hay y lo que quedó fuera. Antes, haz commit de
+   lo construido, sin push. Termina con: «Di **aprobado** para cerrar, o pídeme
+   cambios».
 5. **«aprobado».** La deuda que quede abierta va como `D<n>` a
-   `progress/pending.md`. Si la feature enseñó una trampa o un callejón sin
-   salida, añade una entrada corta a `docs/lessons.md`. Después,
+   `progress/pending.md`. Si la feature enseñó una trampa, conviértela en un
+   chequeo de `lint.sh`, con un mensaje que diga qué hacer; a
+   `docs/lessons.md` va, en una entrada corta, solo lo que no se puede
+   comprobar sin juicio, o un callejón sin salida. Después,
    `./init.sh --close <id>`: pone `done` y la fecha, y deja
-   `progress/current.md` en su plantilla, sin repetir la verificación. Commit,
-   solo si el humano lo pide.
+   `progress/current.md` en su plantilla, sin repetir la verificación. Haz
+   commit del cierre, integra en `main` y haz push: su «aprobado» lo autoriza.
+   Todo este paso es del home, en la carpeta de la copia (`docs/herdr.md` ›
+   Integrar una feature). Después, lanza la siguiente `ready` que quepa.
 6. **Cambios pedidos.** Anótalos en `progress/current.md` («Cambios pedidos
    por el usuario»). En `small` los haces tú; en el resto, relanza el
    implementer. Si el cambio toca lógica, vuelve al paso 2; si no, al paso 4.
@@ -209,14 +294,15 @@ corresponda. El principio original está en `.claude/encode-lessons/`.
 
 ## Qué NO haces
 
-- Editar `src/` ni `tests/` fuera de una feature `small` en `in_progress`
-  (H1).
-- Implementar sin la aprobación del plan o del spec (salvo un cambio
-  trivial), ni cerrar una feature sin la aprobación final del humano.
+- Editar `src/` ni `tests/` fuera de una feature `small` en `in_progress` (H1).
+- Implementar sin que el humano haya confirmado lo entendido (y, si es
+  sensible, su plan o su spec), ni cerrar una feature sin su aprobación final.
+- Pedirle que abra una sesión o que espere: la lanzas tú.
 - Cambiar o saltar un test del adversary para que pase.
 - Repetir `./init.sh` completo cuando `--status` dice que sigue valiendo.
 - Relanzar un subagente para corregir lo que podía haber dicho tu prompt.
 - Pedir que se levante la app o un navegador sin que el plan o el spec lo
-  justifiquen.
+  justifiquen, salvo en un cambio de pantalla (`docs/ui-review.md`): ese no se
+  da por bueno sin haberlo visto.
 - Escribir en `progress/` estado que `./init.sh` ya sabe (tests en verde,
   features cerradas, cambios sin commitear).

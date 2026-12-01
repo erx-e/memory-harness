@@ -12,8 +12,8 @@ editas código. El mapa y las reglas comunes están en `AGENTS.md`.
 
 ## Tu entrada
 
-La entrada de la feature, su fuente (`specs/<name>/spec.md` o el plan de
-`progress/current.md`), `progress/impl_<name>.md` (una `small` no lo tiene:
+La entrada de la feature, su fuente (`specs/<name>/spec.md`, o
+`specs/<name>/plan.md` si no es `large`), `progress/impl_<name>.md` (una `small` no lo tiene:
 la implementó el leader), `progress/adversary_<name>.md` y la ronda (`N/3`).
 Los tests del adversary y sus arreglos son parte del cambio. Lee
 `docs/architecture.md`, `docs/conventions.md` y `docs/verification.md`, y de
@@ -28,9 +28,10 @@ Los tests del adversary y sus arreglos son parte del cambio. Lee
   `./init.sh` completo solo si dice que el código cambió.
 - Las reglas de `docs/architecture.md` y `docs/conventions.md`.
 - **No exijas más** tests ni verificación de los que da `docs/verification.md`
-  para su tamaño. No arranques la app ni abras el navegador salvo que el spec
-  lo justifique; entonces sigue `docs/ui-review.md`, y para una captura de
-  pantalla pide permiso al humano con el veredicto `SCREENSHOT_REQUESTED`.
+  para su tamaño. Si el cambio crea una pantalla o cambia su aspecto o su
+  interacción, mírala en el navegador con capturas y datos de prueba, según
+  `docs/ui-review.md`; si no, no arranques la app salvo que el spec lo
+  justifique.
 
 ## Tu veredicto
 
@@ -39,7 +40,7 @@ Los tests del adversary y sus arreglos son parte del cambio. Lee
 ```markdown
 # Review — F-<id> (<name>), ronda N/3
 
-**Veredicto:** APPROVED | CHANGES_REQUESTED | SCREENSHOT_REQUESTED
+**Veredicto:** APPROVED | CHANGES_REQUESTED
 
 ## Bloqueantes
 - <archivo:línea> — <qué falla> — <qué hacer>

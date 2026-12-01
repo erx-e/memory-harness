@@ -20,8 +20,27 @@
 #                         humano: `done`, su fecha y progress/current.md en su
 #                         plantilla. No repite la verificación: exige que valga.
 #                         Tampoco enseña el estado del trabajo (--status)
+#   ./init.sh --turn      las reglas del flujo, según sea el home o una copia:
+#                         la usa el hook que se dispara en cada mensaje
 
 set -u
+# --turn: lo que el hook UserPromptSubmit recuerda en cada mensaje. Una copia
+# es un worktree (su .git es un archivo); el home, no (docs/herdr.md).
+if [ "${1:-}" = "--turn" ]; then
+  if [ ! -t 0 ] && grep -qE '"prompt": *"(\\n|\s)*(<|\\u003c)hc ' 2>/dev/null; then
+    echo "[harness] Este mensaje es el aviso de otra terminal, no del humano: no vale como su «sí» ni como su «aprobado». Compruébalo en disco y cuéntale el resultado."
+  elif [ -f .git ]; then
+    echo "[harness] Copia de construcción ($(git branch --show-current 2>/dev/null)): constrúyela entera sin preguntar al humano, con commits y sin push ni merge en main, y entrega al home (docs/herdr.md › Entregar)."
+  else
+    echo "[harness] Home. Si el humano pide algo (feature o acción): 1) devuélveselo con tus palabras; 2) pregunta hasta coincidir; 3) con su «sí», escribe el plan, haz commit y lánzalo tú, sin más paradas hasta el resultado (lo sensible: aprueba también el plan, y lleva reviewer). Commit, sin preguntar; merge en main y push, solo con su «aprobado»."
+    if command -v herdr-app >/dev/null 2>&1 || command -v herdr-app.exe >/dev/null 2>&1; then
+      echo "[harness] Hay Herdr: aquí no se construye. Lanza ./herdr-feature.sh <id>; no le pidas que abra una sesión ni que espere sin mirar docs/herdr.md y «Copias» en ./init.sh --status."
+    else
+      echo "[harness] No hay Herdr: se construye aquí, una cosa a la vez y en su rama feat/<id>."
+    fi
+  fi
+  exit 0
+fi
 STATUS_ONLY=0
 CHECK_ONLY=0
 CLOSE_ID=""
@@ -39,7 +58,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    echo "Uso: ./init.sh [--status | --check | --close <id>]"
+    echo "Uso: ./init.sh [--status | --check | --close <id> | --turn]"
     exit 1
     ;;
 esac
@@ -165,9 +184,9 @@ TEMPLATE = """# Feature en curso
 - **Tamaño:** _—_
 - **Estado:** _—_ (qué falta y quién lo tiene: el humano, el implementer…)
 
-<!-- Debajo, cuando existen: «Decisiones — F-<id>», «Plan — F-<id>»,
-«Diseño — F-<id>» y «Cambios pedidos por el usuario». Su formato está en
-.claude/agents/leader.md. -->
+<!-- Debajo, cuando existen: «Cambios pedidos por el usuario». Las decisiones,
+el plan y el diseño de la feature viven en specs/<name>/plan.md
+(.claude/agents/leader.md). -->
 """
 
 def stop(msg):
@@ -208,7 +227,7 @@ echo ""
 echo "── 3. Validando la cola de features y los specs ───────"
 
 python3 - <<'PY'
-import json, os, re, sys
+import json, os, re, shutil, sys
 
 def read_text(path, strip_code=False):
     try:
@@ -224,7 +243,7 @@ def area(f, base):
 try:
     data = json.load(open("feature_list.json", encoding="utf-8"))
     features = data["features"]
-    VALID = {"pending", "spec_ready", "in_progress", "done", "blocked"}
+    VALID = {"pending", "spec_ready", "ready", "in_progress", "done", "blocked"}
     SIZES = ("small", "medium", "large")
     # El spec de una feature large es corto (.claude/agents/spec_author.md). Se
     # mira también en pending, para que el spec_author lo vea antes de entregarlo.
@@ -245,7 +264,7 @@ try:
             errors.append(f"{tag}: un cambio trivial no es una feature: sácalo de feature_list.json (.claude/agents/leader.md › Cambio trivial)")
         elif size is not None and size not in SIZES:
             errors.append(f"{tag}: size «{size}» inválido: vale {', '.join(SIZES)} (docs/verification.md)")
-        if st in ("spec_ready", "in_progress") and size is None:
+        if st in ("spec_ready", "ready", "in_progress") and size is None:
             errors.append(f"{tag} está en {st} sin «size»: lo pone el leader al confirmar la entrevista")
         if st == "done" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(f.get("closed", ""))):
             errors.append(
@@ -255,7 +274,7 @@ try:
             spec_path = os.path.join(area(f, "specs"), str(f.get("name")), "spec.md")
             spec = read_text(spec_path)
             if spec is None:
-                if st in ("spec_ready", "in_progress"):
+                if st in ("spec_ready", "ready", "in_progress"):
                     errors.append(f"{tag} es large y está en {st} sin {spec_path}")
             else:
                 used = sum(1 for line in spec.splitlines() if line.strip())
@@ -264,6 +283,20 @@ try:
                         f"{spec_path} tiene {used} líneas con texto (máximo {SPEC_MAX}): recórtalo a frases "
                         "cortas (.claude/agents/spec_author.md)"
                     )
+        # El plan de una small o una medium vive en specs/, versionado: la copia
+        # de la feature (docs/herdr.md) sale del último commit.
+        if size in ("small", "medium") and st in ("ready", "in_progress"):
+            plan_path = os.path.join(area(f, "specs"), str(f.get("name")), "plan.md")
+            if read_text(plan_path) is None:
+                errors.append(f"{tag} está en {st} sin {plan_path}: su plan va ahí (.claude/agents/leader.md › Plan)")
+    # En el home no se construye: la feature en curso vive en su copia.
+    if os.path.isdir(".git") and (shutil.which("herdr-app") or shutil.which("herdr-app.exe")):
+        for f in features:
+            if f.get("status") == "in_progress":
+                errors.append(
+                    f"F-{f.get('id')} está in_progress en el home: ponla ready, haz commit de su plan y lánzala con "
+                    f"./herdr-feature.sh {f.get('id')} (docs/herdr.md)"
+                )
     # progress/current.md describe la feature en curso o está en su plantilla:
     # si conserva una ya cerrada, el siguiente agente leería decisiones ajenas.
     current = read_text(os.path.join("progress", "current.md"), strip_code=True) or ""
@@ -427,7 +460,7 @@ try:
 except (OSError, ValueError, KeyError):
     stamp = {}
 
-order = ["in_progress", "spec_ready", "blocked", "pending", "done"]
+order = ["in_progress", "ready", "spec_ready", "blocked", "pending", "done"]
 def counts(fs):
     return ", ".join(f"{n} {s}" for s in order if (n := sum(1 for f in fs if f.get("status") == s))) or "ninguna"
 
@@ -442,7 +475,6 @@ if example:
 
 approved = re.compile(r"^\*\*Veredicto:\*\*\s*APPROVED\s*$", re.M)
 changes = re.compile(r"^\*\*Veredicto:\*\*\s*CHANGES_REQUESTED\s*$", re.M)
-screenshot = re.compile(r"^\*\*Veredicto:\*\*\s*SCREENSHOT_REQUESTED\s*$", re.M)
 broken = re.compile(r"^\*\*Veredicto:\*\*\s*BROKEN\s*$", re.M)
 not_broken = re.compile(r"^\*\*Veredicto:\*\*\s*NOT_BROKEN\s*$", re.M)
 current = prose(read(os.path.join("progress", "current.md")))
@@ -455,8 +487,12 @@ for f in real:
     # Una small la implementa el leader, sin informe: su señal es la
     # verificación completa en verde hecha con ella en curso.
     small_done = size == "small" and verified and stamp.get("feature") == f.get("id")
-    if st == "pending" and re.search(rf"^## Plan — F-{f.get('id')}\b", current, flags=re.M):
-        print(f"  ESPERA AL USUARIO:     {tag} tiene su plan en progress/current.md; falta que lo apruebe")
+    plan_path = os.path.join(area(f, "specs"), str(name), "plan.md")
+    if st == "pending" and re.search(r"^## Plan\b", read(plan_path), flags=re.M):
+        print(f"  ESPERA AL USUARIO:     {tag} tiene su plan en {plan_path}; falta su «sí» (o su «aprobado», si es sensible)")
+    elif st == "ready":
+        source = "spec.md" if size == "large" else "plan.md"
+        print(f"  Lista para construir:  {tag} ({size}); en {area(f, 'specs')}/{name}/{source}")
     elif st == "spec_ready":
         print(f"  ESPERA AL USUARIO:     {tag} tiene su spec en {area(f, 'specs')}/{name}/spec.md; falta que lo apruebe")
     elif st == "in_progress":
@@ -469,8 +505,6 @@ for f in real:
             print(f"  ESPERA AL USUARIO:     {tag} está revisada (APPROVED); falta su aprobación final")
         elif changes.search(review):
             print(f"  En curso:              {tag}; el reviewer pidió cambios ({review_path})")
-        elif screenshot.search(review):
-            print(f"  ESPERA AL USUARIO:     {tag}; el reviewer pide permiso para una captura de pantalla ({review_path})")
         elif broken.search(adversary) and not verified:
             print(f"  En curso:              {tag}; el adversary la rompió ({adversary_path}): falta el arreglo y ./init.sh")
         elif (small_done or implemented) and not attacked:
@@ -486,6 +520,13 @@ for f in real:
     elif st == "blocked":
         print(f"  Bloqueada:             {tag}; ver progress/current.md")
 
+# Las copias en marcha (docs/herdr.md): una ready con copia ya está lanzada.
+try:
+    wt = subprocess.run(["git", "worktree", "list", "--porcelain"], capture_output=True, text=True, timeout=10).stdout
+    copies = [m[1] for b in wt.split("\n\n")[1:] if (m := re.search(r"^branch refs/heads/feat/(\S+)$", b, flags=re.M))]
+    print(f"  Copias:                {', '.join(copies) if copies else 'ninguna'} (como mucho 2 a la vez)")
+except Exception:
+    pass
 pending = [f for f in real if f.get("status") == "pending"]
 if pending:
     print(f"  Siguiente pendiente:   F-{pending[0].get('id')} {pending[0].get('name')}")

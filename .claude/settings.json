@@ -7,7 +7,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -c \"\nimport json, os, sys\nd = json.load(sys.stdin)\nagent = d.get('agent_type')\npath = os.path.abspath((d.get('tool_input') or {}).get('file_path') or '.')\nfor root in (d.get('cwd'), os.environ.get('CLAUDE_PROJECT_DIR')):\n    if not root:\n        continue\n    try:\n        rel = os.path.relpath(path, root).replace(os.sep, '/')\n        top = rel.split('/')[0]\n    except ValueError:\n        continue\n    if rel == '.claude/state' or rel.startswith('.claude/state/'):\n        print('[harness] Bloqueado: .claude/state/ lo escriben solo los scripts del harness.', file=sys.stderr)\n        sys.exit(2)\n    if top not in ('src', 'tests') or agent == 'implementer':\n        continue\n    if agent == 'adversary' and top == 'tests':\n        continue\n    if agent == 'adversary':\n        print('[harness] Bloqueado: el adversary solo escribe tests (tests/). No toca el código de producto: el arreglo es de quien implementa.', file=sys.stderr)\n        sys.exit(2)\n    main = agent in (None, 'leader')\n    try:\n        feats = json.load(open(os.path.join(root, 'feature_list.json'), encoding='utf-8'))['features']\n    except Exception:\n        feats = []\n    if main and any(f.get('status') == 'in_progress' and f.get('size') == 'small' for f in feats):\n        continue\n    if main:\n        print('[harness] Bloqueado: la sesión principal solo escribe en src/ y tests/ mientras hay una feature small en in_progress (plan aprobado por el humano). Si es trivial, medium o large, delega el cambio en el implementer con la herramienta Agent.', file=sys.stderr)\n    else:\n        print('[harness] Bloqueado: en src/ y tests/ solo escriben el implementer, el adversary (solo en tests/) y, en una feature small, la sesión principal (agente actual: ' + agent + ').', file=sys.stderr)\n    sys.exit(2)\n\""
+            "command": "python3 -c \"\nimport json, os, shutil, sys\nd = json.load(sys.stdin)\nagent = d.get('agent_type')\npath = os.path.abspath((d.get('tool_input') or {}).get('file_path') or '.')\nfor root in (d.get('cwd'), os.environ.get('CLAUDE_PROJECT_DIR')):\n    if not root:\n        continue\n    try:\n        rel = os.path.relpath(path, root).replace(os.sep, '/')\n        top = rel.split('/')[0]\n    except ValueError:\n        continue\n    if rel == '.claude/state' or rel.startswith('.claude/state/'):\n        print('[harness] Bloqueado: .claude/state/ lo escriben solo los scripts del harness.', file=sys.stderr)\n        sys.exit(2)\n    if top not in ('src', 'tests'):\n        continue\n    try:\n        feats = json.load(open(os.path.join(root, 'feature_list.json'), encoding='utf-8'))['features']\n    except Exception:\n        feats = []\n    herdr = shutil.which('herdr-app') or shutil.which('herdr-app.exe')\n    if herdr and os.path.isdir(os.path.join(root, '.git')):\n        print('[harness] Bloqueado: en el home no se construye. Con lo acordado en specs/<name>/plan.md y en un commit, lanza su copia con ./herdr-feature.sh <id> (docs/herdr.md).', file=sys.stderr)\n        sys.exit(2)\n    if agent == 'implementer':\n        continue\n    if agent == 'adversary' and top == 'tests':\n        continue\n    if agent == 'adversary':\n        print('[harness] Bloqueado: el adversary solo escribe tests (tests/). No toca el código de producto: el arreglo es de quien implementa.', file=sys.stderr)\n        sys.exit(2)\n    main = agent in (None, 'leader')\n    if main and any(f.get('status') == 'in_progress' and f.get('size') == 'small' for f in feats):\n        continue\n    if main:\n        print('[harness] Bloqueado: la sesión principal solo escribe en src/ y tests/ mientras hay una feature small en in_progress (plan aprobado por el humano). Si es trivial, medium o large, delega el cambio en el implementer con la herramienta Agent.', file=sys.stderr)\n    else:\n        print('[harness] Bloqueado: en src/ y tests/ solo escriben el implementer, el adversary (solo en tests/) y, en una feature small, la sesión principal (agente actual: ' + agent + ').', file=sys.stderr)\n    sys.exit(2)\n\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c \"\nimport json, os, re, sys\nd = json.load(sys.stdin)\nroot = os.environ.get('CLAUDE_PROJECT_DIR') or d.get('cwd') or '.'\ncmd = (d.get('tool_input') or {}).get('command') or ''\nif os.path.isfile(os.path.join(root, '.git')) and re.search(r'\\bgit\\b[^|;&\\n]*\\spush\\b', cmd):\n    print('[harness] Bloqueado: una copia no hace push. Entrega al home (docs/herdr.md, Entregar): integra y sube el home, con la aprobación del humano.', file=sys.stderr)\n    sys.exit(2)\n\""
           }
         ]
       }
@@ -33,6 +42,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c \"\nimport os, subprocess, sys\ndata = sys.stdin.read()\nroot = os.environ.get('CLAUDE_PROJECT_DIR') or '.'\nif os.path.isfile(os.path.join(root, 'init.sh')):\n    r = subprocess.run(['bash', 'init.sh', '--turn'], cwd=root, input=data, capture_output=True, text=True)\n    print(r.stdout.strip())\n\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "permissions": {
@@ -42,6 +62,11 @@
       "Bash(./init.sh --check)",
       "Bash(./init.sh --close *)",
       "Bash(./lint.sh)",
+      "Bash(./init.sh --turn)",
+      "Bash(./herdr-feature.sh *)",
+      "Bash(./herdr-lock.sh *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
       "Bash(python3 -m unittest*)",
       "Bash(python3 -m src.cli*)",
       "Bash(graphify query*)",
@@ -55,17 +80,7 @@
       "Bash(chrome-devtools *)"
     ],
     "ask": [
-      "Bash(playwright-cli *screenshot*)",
-      "Bash(playwright-cli *pdf*)",
-      "Bash(playwright-cli *video*)",
-      "Bash(playwright-cli *tracing*)",
-      "Bash(playwright-cli show*)",
-      "Bash(playwright-cli * show*)",
-      "Bash(chrome-devtools *screenshot*)",
-      "Bash(chrome-devtools *screencast*)",
-      "Bash(chrome-devtools *experimentalVision*)",
-      "Bash(chrome-devtools *filePath*)",
-      "Bash(chrome-devtools *outputDirPath*)"
+      "Bash(git push *)"
     ]
   },
   "env": {

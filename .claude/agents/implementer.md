@@ -14,8 +14,7 @@ Implementas una feature y la verificas. El mapa y las reglas comunes están en
 
 El prompt del leader trae la entrada de la feature y tu fuente:
 
-- `medium`: el plan aprobado y su diseño, en `progress/current.md` › Plan y
-  Diseño;
+- `medium`: el plan y su diseño, `specs/<name>/plan.md`;
 - `large`: el spec aprobado, `specs/<name>/spec.md`;
 - cambio trivial (no es una feature): el cambio, descrito en el prompt.
 
@@ -46,7 +45,9 @@ de `docs/lessons.md` lo que toque tu cambio.
   según `docs/conventions.md` › Tests. Ninguno más, salvo que algo del plan
   quede sin cubrir.
 - **Verificación según el tamaño** (`docs/verification.md`): sin levantar la
-  app, contenedores ni navegador, salvo que el plan o el spec lo pidan.
+  app, contenedores ni navegador, salvo que el plan o el spec lo pidan o el
+  cambio toque el aspecto o la interacción de una pantalla: esa la miras con
+  capturas y datos de prueba (`docs/ui-review.md`) antes de darla por hecha.
   Mientras trabajas, solo los tests que tocas; al final, `./init.sh` una vez
   (y otra tras arreglar lo que falle). Nadie lo repite después: queda anotado
   para qué código vale.
@@ -68,6 +69,7 @@ de `docs/lessons.md` lo que toque tu cambio.
 - Cambios: <archivo> → <qué> (una línea por archivo)
 - Tests: <nombres>
 - Verificación: <resultado de ./init.sh, con el número de tests>
+- Reglas que el plan no pide: <cada condición, límite, filtro o excepción que cambia el comportamiento y no sale del plan, del spec ni de `docs/`, y el test que la fija si lo hay; o «ninguna»>
 - Notas: <deuda, decisiones o trampas que el leader debe saber, o «ninguna»>
 ```
 

@@ -2,16 +2,20 @@
 
 Plantilla para que agentes de IA desarrollen software de forma **autónoma y
 verificable** con [Claude Code](https://github.com/anthropics/claude-code).
-Organiza el repositorio en torno a cinco ideas:
+Organiza el repositorio en torno a seis ideas:
 
+- **Hablas con una sola sesión y decides dos veces**: le dices qué quieres, te
+  lo devuelve con sus palabras y pregunta hasta que coincidís. Con tu «sí»
+  lanza ella las sesiones y los agentes que hagan falta, y solo vuelve a ti con
+  el resultado, para que lo pruebes y apruebes el merge.
 - **Agentes con papeles separados**: uno orquesta, planifica y hace él mismo
   los cambios pequeños; otro programa los medianos y los grandes; otro
   intenta romper cada cambio con tests; y, en los grandes, uno especifica y
   otro revisa.
 - **El esfuerzo es proporcional al cambio**: cada feature tiene un tamaño
   (`small`, `medium` o `large`) y de él salen quién la implementa, el plan o
-  el spec, los tests y la verificación. Siempre con tus dos aprobaciones. Un
-  cambio trivial ni siquiera es una feature.
+  el spec, los tests y la verificación. Un cambio trivial ni siquiera es una
+  feature.
 - **Memoria dentro del repositorio**, poca y al día, para que nada dependa de
   lo que recuerde el modelo.
 - **Verificación automática**: un script y unos pocos hooks bloquean lo que
@@ -35,20 +39,21 @@ como guía: enseña cómo queda cada archivo cuando está relleno.
 4. [Cómo arranca una sesión](#cómo-arranca-una-sesión)
 5. [Los agentes](#los-agentes)
 6. [El ciclo de vida de una feature](#el-ciclo-de-vida-de-una-feature)
-7. [La memoria del proyecto](#la-memoria-del-proyecto)
-8. [Las convenciones del proyecto](#las-convenciones-del-proyecto)
-9. [El árbitro: init.sh](#el-árbitro-initsh)
-10. [Los hooks y los permisos](#los-hooks-y-los-permisos)
-11. [El grafo de contexto](#el-grafo-de-contexto)
-12. [El proyecto de ejemplo](#el-proyecto-de-ejemplo)
-13. [Empezar tu propio proyecto](#empezar-tu-propio-proyecto)
-14. [Estructura del repositorio](#estructura-del-repositorio)
-15. [Principios de diseño](#principios-de-diseño)
-16. [Créditos y licencia](#créditos-y-licencia)
+7. [El home y las copias](#el-home-y-las-copias)
+8. [La memoria del proyecto](#la-memoria-del-proyecto)
+9. [Las convenciones del proyecto](#las-convenciones-del-proyecto)
+10. [El árbitro: init.sh](#el-árbitro-initsh)
+11. [Los hooks y los permisos](#los-hooks-y-los-permisos)
+12. [El grafo de contexto](#el-grafo-de-contexto)
+13. [El proyecto de ejemplo](#el-proyecto-de-ejemplo)
+14. [Empezar tu propio proyecto](#empezar-tu-propio-proyecto)
+15. [Estructura del repositorio](#estructura-del-repositorio)
+16. [Principios de diseño](#principios-de-diseño)
+17. [Créditos y licencia](#créditos-y-licencia)
 
 ## Qué es y qué problema resuelve
 
-Un agente de IA que trabaja solo en un proyecto tiene cinco problemas:
+Un agente de IA que trabaja solo en un proyecto tiene seis problemas:
 
 - **Olvida.** Cada sesión, cada subagente y cada compactación del contexto
   empiezan de cero.
@@ -57,12 +62,14 @@ Un agente de IA que trabaja solo en un proyecto tiene cinco problemas:
 - **Se aprueba a sí mismo.** Dice «funciona» sin demostrarlo.
 - **Lee de más.** Recorre archivos enteros para orientarse y gasta el
   contexto, que es lo que más le escasea.
+- **Interrumpe.** Pide permiso a cada paso, o espera a que abras otra sesión,
+  y acabas tú coordinando a los agentes.
 - **Hace de más.** Si las reglas le piden el máximo, lo da aunque el cambio
   sea pequeño: specs largos, baterías de tests, entornos levantados.
 
 La respuesta de este arnés es una sola idea: **el repositorio es el
 sistema**. Lo importante vive en archivos versionados, y un script y unos
-hooks comprueban que se cumple. El sistema tiene seis piezas:
+hooks comprueban que se cumple. El sistema tiene siete piezas:
 
 | Pieza | Dónde está | Para qué sirve |
 |---|---|---|
@@ -71,6 +78,7 @@ hooks comprueban que se cumple. El sistema tiene seis piezas:
 | Memoria | [`feature_list.json`](feature_list.json), [`progress/`](progress/), `specs/` y [`docs/lessons.md`](docs/lessons.md) | Que nada dependa de que alguien recuerde |
 | Convenciones | [`docs/architecture.md`](docs/architecture.md), [`docs/conventions.md`](docs/conventions.md) y [`docs/verification.md`](docs/verification.md) | Dejar escrito qué es un buen trabajo y cuánto verificar |
 | Verificación | [`init.sh`](init.sh), [`lint.sh`](lint.sh) y los hooks de [`.claude/settings.json`](.claude/settings.json) | Que saltarse una regla produzca un fallo, y que lo que se puede comprobar sin juicio no dependa de que alguien lo lea |
+| Copias | [`herdr-feature.sh`](herdr-feature.sh), [`herdr-lock.sh`](herdr-lock.sh) y [`docs/herdr.md`](docs/herdr.md) | Que varias features avancen a la vez sin pisarse ni tocar el home |
 | Contexto (opcional) | `graphify-out/`, que se genera en local | Responder preguntas amplias sobre el código sin leerlo entero |
 
 Vocabulario mínimo para leer el resto:
@@ -86,9 +94,15 @@ Vocabulario mínimo para leer el resto:
   `large`. Decide el camino que sigue (ver
   [El ciclo de vida de una feature](#el-ciclo-de-vida-de-una-feature)). Un
   cambio **trivial** (un texto, un estilo, un renombre) no llega a feature.
+- **Acción**: un trabajo que deja conocimiento y no código (una auditoría, una
+  investigación). Tiene su plan y su copia, pero no entra en la cola.
+- **Home**: la carpeta del proyecto y la sesión con la que hablas. Ahí se
+  diseña; no se construye.
+- **Copia**: un worktree de git en su propia rama `feat/<id>`, con su propia
+  sesión, donde se construye una feature o se hace una acción.
 - **Plan**: lo que el leader escribe antes de una feature `small` o `medium`,
-  en 5 a 15 líneas: qué archivos cambian, qué tests se escriben y qué queda
-  fuera. En una `medium` lleva debajo el **diseño**: lo que el leader ya
+  en 5 a 15 líneas, en `specs/<feature>/plan.md`: qué archivos cambian, qué
+  tests se escriben y qué queda fuera. Lleva debajo el **diseño**: lo que el leader ya
   averiguó y decidió, escrito para el implementer.
 - **Spec**: la especificación de una feature `large`, en un solo archivo:
   objetivo, requisitos con su test, diseño y tareas.
@@ -96,52 +110,16 @@ Vocabulario mínimo para leer el resto:
   (antes de editar un archivo, al terminar un turno…) y que puede bloquear la
   acción.
 
-### Por qué es más simple de lo que era
-
-La primera versión de este arnés aplicaba el mismo proceso a todo: entrevista,
-spec de tres archivos en notación EARS, implementación, revisión, mapa de
-trazabilidad, tags, memoria de dos niveles con archivos de archivo, siete
-hooks y verificación de extremo a extremo. En un proyecto real, un cambio de
-unas 40 líneas (una regex y dos topes de longitud) costó así unos 510k tokens
-y más de media hora de agentes: un diseño de 300 líneas, barridos de millones
-de cadenas, 57 tests de una sola regex, una base de datos en Docker y un
-navegador automatizado. Y lo más caro fue que los agentes cumplieron las
-reglas al pie de la letra.
-
-La lección: **las reglas ganan al juicio**. Cuantas más reglas, más trabajo
-mecánico para cumplirlas. Por eso esta versión guarda solo lo que el modelo
-no puede deducir y dimensiona el esfuerzo con el tamaño de la feature, que
-propone el leader y confirmas tú.
-
-Una medición posterior, en el mismo proyecto, comparó tres cambios hechos con
-el arnés y con Claude Code sin él. El código salía equivalente, pero un cambio
-`small` tardaba el doble con el arnés: el leader resolvía el problema para
-escribir el plan y el implementer, que arranca sin ese contexto, lo volvía a
-deducir; además, la verificación completa se ejecutaba tres veces. De ahí
-salen tres reglas de esta versión: **quien diseña un cambio pequeño lo
-implementa**, **el diseño viaja escrito** al implementer en los demás, y **la
-verificación completa se ejecuta una vez por feature**. Repetida la misma
-tarea con ellas, pasó de 14,6 a 10,5 minutos y de 7,0 a 5,3 dólares, con la
-misma calidad; sin arnés eran 6,9 minutos y 3,9 dólares. Lo que queda de
-diferencia es el plan que apruebas antes de que se toque el código.
-
-La última pieza que entró va en sentido contrario, y a propósito. Todo lo
-anterior recorta proceso; el **adversary** añade un agente a cada feature con
-lógica, porque ahí se prefiere la calidad del código a su coste. Quien
-escribe un cambio lo prueba con los casos que imaginó al escribirlo, y nadie
-más lo ejecutaba para buscarle el fallo: ahora, tras implementar, otro
-agente, con otro modelo, intenta romperlo, y solo cuenta lo que demuestra
-con un test en rojo.
-
 ## Requisitos
 
 | Herramienta | ¿Hace falta? | Para qué |
 |---|---|---|
 | [Claude Code](https://github.com/anthropics/claude-code) | Sí | Ejecuta a los agentes |
 | Python 3.9 o superior | Sí | Lo usan `init.sh` y los hooks, aunque tu proyecto sea de otro lenguaje |
-| git | Recomendado | El historial de lo hecho es git, el reviewer revisa con `git diff` y sin git no se puede deshacer la retirada del ejemplo |
+| git | Sí | El historial de lo hecho es git, el reviewer revisa con `git diff` y cada copia es un worktree |
+| Herdr (`herdr-app` y `hc`) | Recomendado | Abre la sesión de cada copia y lleva los avisos entre sesiones. Sin él, se construye en el home, de una en una |
 | [graphify](https://github.com/Graphify-Labs/graphify) | Opcional | El grafo de contexto. Se instala con `uv tool install graphifyy` (o `pip install graphifyy`) |
-| `playwright-cli` o `chrome-devtools` | Solo si tu proyecto tiene interfaz web y un spec justifica abrirla | Que el reviewer pruebe la interfaz (ver [`docs/ui-review.md`](docs/ui-review.md) y sus skills en `.claude/skills/`) |
+| `playwright-cli` o `chrome-devtools` | Solo si tu proyecto tiene interfaz web | Que los agentes miren y prueben las pantallas (ver [`docs/ui-review.md`](docs/ui-review.md) y sus skills en `.claude/skills/`) |
 
 Sin graphify todo funciona igual: los agentes se orientan con grep y leyendo
 solo lo necesario.
@@ -152,7 +130,7 @@ solo lo necesario.
 git clone https://github.com/<usuario>/<repositorio>.git
 cd <repositorio>
 ./init.sh   # tiene que terminar con «[OK] Entorno listo»
-claude      # abre Claude Code; la sesión arranca como el agente leader
+claude --dangerously-skip-permissions   # la sesión arranca como el agente leader
 ```
 
 En un clon recién descargado, `./init.sh` termina con algo así:
@@ -161,6 +139,7 @@ En un clon recién descargado, `./init.sh` termina con algo así:
 ── 5. Estado del trabajo ───────────────────────────────
   Features del proyecto: ninguna
   Ejemplos:              incluidos solo como guía (carpetas example/)
+  Copias:                ninguna (como mucho 2 a la vez)
   Siguiente id libre:    F-12
   Verificación completa: en verde para el código actual (27 tests, 2026-11-20 12:19): no la repitas
   Fuera de las features: 0 decisión(es) pendiente(s) del usuario, 0 deuda(s) (progress/pending.md)
@@ -172,41 +151,45 @@ En un clon recién descargado, `./init.sh` termina con algo así:
 
 Después, en el chat de Claude Code:
 
-1. **Cuéntale al leader qué quieres construir**, por ejemplo «quiero que los
-   usuarios puedan registrarse con email y contraseña». Lo añade como
-   feature a la cola.
-2. **Pídele «implementa la siguiente feature pendiente».** La primera vez
-   prepara contigo el proyecto (ver
-   [Empezar tu propio proyecto](#empezar-tu-propio-proyecto)). Después te
-   hace las preguntas que solo tú puedes responder y te propone un tamaño.
-3. **Aprueba el plan o el spec.** En una feature `small` o `medium` te
-   enseña un plan corto en el chat; en una `large`, un spec en
-   `specs/<feature>/spec.md`. Responde «aprobado» o pide cambios.
-4. **Aprueba el cambio.** El leader implementa la feature él mismo si es
-   `small`, o lanza al implementer. Después el adversary intenta romper el
-   cambio (y, si es `large`, lo revisa el reviewer), y el leader vuelve a
-   **parar** con un resumen: qué cambió, cómo se verificó y qué se rompió.
-   Responde «aprobado» para cerrar la feature, o pide cambios.
+1. **Dile al leader qué quieres**, por escrito o dictado: una feature («quiero
+   que los usuarios puedan registrarse con email y contraseña») o una acción
+   («audita las piezas en las que se apoya el pago»). La primera vez prepara
+   contigo el proyecto (ver
+   [Empezar tu propio proyecto](#empezar-tu-propio-proyecto)).
+2. **Coincidid.** Te lo devuelve con sus palabras y te hace las preguntas que
+   solo tú puedes responder, cada una con su recomendación, y te propone un
+   tamaño. Las rondas que hagan falta, todas ahora.
+3. **Di «sí».** El leader escribe el plan, hace commit y lanza la copia donde
+   se construye. El bucle entero (implementer, adversary y, si toca, reviewer)
+   corre solo. Si es sensible (dinero, datos personales, permisos…), antes
+   apruebas también el plan o el spec.
+4. **Revisa el resultado.** El leader te resume qué cambió, cómo se verificó y
+   qué se rompió por el camino. Lo pruebas y dices «aprobado»: ese es tu pull
+   request, y con él integra en `main` y hace push. O pides cambios.
 
-Un cambio trivial (un texto, un renombre) no pasa por la cola: el leader
-confirma contigo que lo es, lo hace el implementer y tú lo apruebas.
+Mientras una copia construye, puedes seguir hablando con el home y acordar la
+siguiente. Un cambio trivial (un texto, un renombre) no pasa por la cola: el
+leader confirma contigo que lo es, se hace en su copia y tú lo apruebas.
 
 ## Cómo arranca una sesión
 
 1. **La sesión principal es el leader.** `.claude/settings.json` contiene
    `"agent": "leader"`. No hablas con un Claude genérico, sino con un
-   orquestador que solo toca el código en las features `small`, y solo con
-   su plan aprobado.
+   orquestador. En el home acuerda contigo y lanza; en una copia, construye lo
+   acordado.
 2. **Se cargan las reglas comunes.** `CLAUDE.md` importa `AGENTS.md`: el mapa
    del repositorio y las reglas que valen para todos. Esto ocurre también en
    cada subagente.
 3. **El leader recibe el estado real.** Un hook ejecuta `./init.sh --status`
    y le pasa el resultado: las features de tu proyecto, lo que espera tu
-   aprobación (un plan, un spec o un cambio), la siguiente pendiente y el
-   siguiente id libre.
-4. **El leader lee lo justo.** Con tu primera petición lee
-   `feature_list.json` y `progress/current.md`. `progress/pending.md` lo abre
-   solo cuando hace falta.
+   decisión, las copias en marcha, la siguiente pendiente y el siguiente id
+   libre.
+4. **En cada mensaje recibe las reglas del flujo.** Otro hook ejecuta
+   `./init.sh --turn`, que le recuerda si está en el home o en una copia y qué
+   le toca. No depende de lo que el modelo recuerde ni de su memoria.
+5. **El leader lee lo justo.** `progress/current.md` y, de `feature_list.json`,
+   solo la entrada que va a trabajar. `progress/pending.md` lo abre solo cuando
+   hace falta.
 
 > **La regla que atraviesa todo el sistema:** si `init.sh` contradice lo
 > escrito en `progress/`, manda `init.sh`. Lo escrito a mano se queda
@@ -222,18 +205,19 @@ distinto del que escribió el código:
 
 | Agente | Qué hace | Qué puede escribir | Qué devuelve |
 |---|---|---|---|
-| **leader** (sesión principal) | Te entrevista, propone el tamaño, escribe el plan de las features `small` y `medium`, implementa las `small`, lanza a los demás, para en las puertas de aprobación y cierra | `feature_list.json`, `progress/` y `docs/`. `src/` y `tests/`, solo en una feature `small` con su plan aprobado | Mensajes para ti |
+| **leader** (sesión principal) | Te entrevista, propone el tamaño, escribe el plan de las features `small` y `medium`, implementa las `small`, lanza las copias y a los demás agentes, te trae el resultado, integra y cierra | `feature_list.json`, `specs/`, `progress/` y `docs/`. `src/` y `tests/`, solo en la copia de una feature `small` | Mensajes para ti |
 | **implementer** | Hace lo que dicen el plan o el spec de una feature `medium` o `large`, con sus tests, y lo verifica. También los cambios triviales | `src/`, `tests/` y `progress/impl_<feature>.md` | `done -> progress/impl_<feature>.md` |
 | **adversary** | Tras implementar una feature `small`, `medium` o `large`: intenta romper el cambio con tests, sobre todo de propiedades | Solo tests, en `tests/`, y `progress/adversary_<feature>.md` | `BROKEN` o `NOT_BROKEN`, con la ruta del informe |
 | **spec_author** | Solo en features `large`: convierte la feature y tu entrevista en un spec corto | `specs/<feature>/spec.md` | `spec_ready -> specs/<feature>/spec.md` |
-| **reviewer** | En features `large`, o si lo pides: aprueba o rechaza el cambio contra el spec y los docs | Solo `progress/review_<feature>.md` | `APPROVED`, `CHANGES_REQUESTED` o `SCREENSHOT_REQUESTED`, con la ruta del informe |
+| **reviewer** | En features `large`, en lo sensible, o si lo pides: aprueba o rechaza el cambio contra el spec y los docs | Solo `progress/review_<feature>.md` | `APPROVED` o `CHANGES_REQUESTED`, con la ruta del informe |
 
 Nadie aprueba lo suyo: el spec_author no escribe código, el implementer no
 se aprueba a sí mismo, el adversary no arregla lo que rompe y el reviewer no
 corrige. El leader programa solo las features `small`: ahí quien planifica
 implementa, porque pasarle un cambio pequeño a un agente que arranca de cero
-obliga a pensarlo dos veces. Por encima de todos, **solo tú apruebas** un
-plan, un spec o un cambio, y solo tú decides que algo es trivial.
+obliga a pensarlo dos veces. Por encima de todos, **solo tú** acuerdas qué se
+construye, apruebas el resultado (y el plan, si es sensible) y decides que algo
+es trivial.
 
 El leader solo puede lanzar los agentes de la lista `Agent(...)` de su
 cabecera, y Claude Code carga las definiciones al iniciar la sesión: un
@@ -301,53 +285,64 @@ una línea que diga cuándo la lee. Sin esa línea, ningún agente la usa.
 
 | Archivo | Quién lo escribe | Qué contiene |
 |---|---|---|
-| `progress/current.md` | leader | La feature en curso: tamaño, estado, decisiones de la entrevista, plan aprobado y, en `medium`, su diseño |
+| `progress/current.md` | leader | La feature en construcción: tamaño, estado, la entrega de la copia y los cambios que pidas |
+| `specs/<feature>/plan.md` | leader | Lo acordado: el objetivo, las decisiones, el plan y su diseño. También el de una acción |
 | `specs/<feature>/spec.md` | spec_author | Solo en `large`: objetivo, requisitos con su test, diseño y tareas |
-| `progress/impl_<feature>.md` | implementer | Cambios, tests, resultado de `init.sh` y notas para el leader, en 15 líneas como mucho. Una `small` no lo lleva |
-| `progress/adversary_<feature>.md` | adversary | Veredicto, la intención que atacó, cada hallazgo con su test y su comando, y lo que no se rompió, en unas 30 líneas como mucho |
+| `progress/impl_<feature>.md` | implementer | Cambios, tests, resultado de `init.sh`, las reglas que el plan no pedía y notas para el leader, en 15 líneas como mucho. Una `small` no lo lleva |
+| `progress/adversary_<feature>.md` | adversary | Veredicto, la intención que atacó, cada hallazgo con su test y su comando, lo que no se rompió y las reglas que el plan no pedía, en unas 30 líneas como mucho |
 | `progress/review_<feature>.md` | reviewer | Veredicto y hallazgos, en unas 30 líneas como mucho |
 | `feature_list.json` | leader | La cola de features y las cerradas, con su tamaño y su fecha de cierre |
 
 ## El ciclo de vida de una feature
 
-El tamaño decide el camino. El leader lo conduce y se detiene en las dos
-puertas (⏸), donde decides tú:
+El tamaño decide el camino. El leader lo conduce y te necesita en dos puertas
+(⏸): qué se construye y si el resultado vale.
 
 ```mermaid
 flowchart TD
-    P["pending"] --> E["Entrevista: el leader te pregunta y propone el tamaño"]
-    E -->|"small / medium"| PL["El leader escribe un plan de 5 a 15 líneas (en medium, con su diseño)"]
-    E -->|"large"| S["El spec_author escribe el spec"]
-    PL --> G1{"⏸ ¿Apruebas el plan o el spec?"}
-    S --> G1
-    G1 -->|"pides cambios"| E
-    G1 -->|"aprobado, small"| L["El leader programa, prueba y ejecuta init.sh"]
-    G1 -->|"aprobado, medium o large"| I["El implementer programa, prueba y ejecuta init.sh"]
+    P["Dices qué quieres"] --> E["El leader lo dice con sus palabras, pregunta y propone el tamaño"]
+    E --> G1{"⏸ ¿Coincidís?"}
+    G1 -->|"todavía no"| E
+    G1 -->|"sí, small / medium"| PL["El leader escribe el plan y su diseño"]
+    G1 -->|"sí, large"| S["El spec_author escribe el spec"]
+    PL --> K{"¿Es sensible?"}
+    S --> K
+    K -->|"sí: apruebas el plan o el spec"| C
+    K -->|"no"| C["ready: el leader hace commit y lanza la copia"]
+    C -->|"small"| L["El leader de la copia programa, prueba y ejecuta init.sh"]
+    C -->|"medium o large"| I["El implementer programa, prueba y ejecuta init.sh"]
     L --> A["El adversary intenta romper el cambio con tests (una ronda)"]
     I --> A
     A -->|"BROKEN"| F["Quien implementó arregla la causa y repite init.sh"]
-    A -->|"NOT_BROKEN, small o medium"| G2{"⏸ ¿Apruebas el cambio?"}
-    A -->|"NOT_BROKEN, large"| V["El reviewer emite su veredicto"]
-    F -->|"small o medium"| G2
-    F -->|"large"| V
+    F --> W{"¿large o sensible?"}
+    A -->|"NOT_BROKEN"| W
+    W -->|"sí"| V["El reviewer emite su veredicto"]
     V -->|"CHANGES_REQUESTED (máximo 3 rondas)"| I
-    V -->|"APPROVED"| G2
-    G2 -->|"pides cambios, small"| L
-    G2 -->|"pides cambios, medium o large"| I
-    G2 -->|"aprobado"| D["done, con su fecha de cierre"]
+    V -->|"APPROVED"| N["La copia entrega al home"]
+    W -->|"no"| N
+    N --> G2{"⏸ Lo pruebas: ¿apruebas el resultado?"}
+    G2 -->|"pides cambios"| C
+    G2 -->|"aprobado"| D["El home integra en main y hace push: done"]
 ```
 
 | Tamaño | Qué cambia | Antes de implementar | Quién implementa | Verificación |
 |---|---|---|---|---|
-| `small` | Una regla, un tope, una validación, un mensaje o un campo de algo que ya existe | Un plan corto que apruebas | El leader, en la misma sesión | Un test por regla y su borde, y `./init.sh` |
-| `medium` | Una pieza nueva o cambiada con lógica propia (un caso de uso, una consulta, un comando, un endpoint, una pantalla) | Un plan corto que apruebas, con su diseño | El implementer | Los tests de lo que cambia y `./init.sh` |
-| `large` | Un flujo nuevo que cruza componentes, una migración o un refactor | Un spec que apruebas | El implementer, y lo revisa el reviewer | Lo mismo, con reviewer |
+| `small` | Una regla, un tope, una validación, un mensaje o un campo de algo que ya existe | La entrevista; después, un plan corto | El leader de la copia | Un test por regla y su borde, y `./init.sh` |
+| `medium` | Una pieza nueva o cambiada con lógica propia (un caso de uso, una consulta, un comando, un endpoint, una pantalla) | La entrevista; después, un plan corto con su diseño | El implementer | Los tests de lo que cambia y `./init.sh` |
+| `large` | Un flujo nuevo que cruza componentes, una migración o un refactor | La entrevista; después, un spec | El implementer, y lo revisa el reviewer | Lo mismo, con reviewer |
 
 **Un cambio trivial no es una feature.** Un texto, un estilo o un renombre,
 sin lógica, no entra en la cola ni lleva plan ni informe: el leader confirma
-contigo que lo es, el implementer lo hace, el leader ejecuta `./init.sh` y tú
-lo apruebas. El rastro es el commit. Meterlo en la cola costaba más en
-anotaciones que el propio cambio.
+contigo que lo es, el implementer lo hace en su copia, el leader ejecuta
+`./init.sh` y tú lo apruebas. El rastro es el commit.
+
+**Una acción tampoco lo es.** Una auditoría o una investigación deja un informe
+en `progress/` y, si demuestra fallos, deudas `D<n>` para que decidas. Se
+acuerda igual y corre en su copia; si hay que cambiar código, es una feature.
+
+**Lo sensible lleva más rigor.** Lo que toca dinero, datos personales, permisos
+o credenciales, o lo que marque `docs/brief.md`: apruebas también el plan o el
+spec, y lo revisa el reviewer sea cual sea el tamaño.
 
 **Todo cambio con lógica se intenta romper.** En los tres tamaños, al
 terminar la implementación, el adversary ataca el cambio con propiedades y
@@ -355,23 +350,29 @@ bordes, y lo que rompe se arregla antes de tu aprobación.
 
 En ningún tamaño se levanta por defecto la aplicación, una base de datos o un
 navegador: solo si algo no se puede comprobar de otra forma y el plan o el
-spec lo justifica. La tabla completa está en
+spec lo justifica. La excepción es un cambio de pantalla, que se mira siempre,
+con capturas y datos de prueba ([`docs/ui-review.md`](docs/ui-review.md)). La
+tabla completa está en
 [`docs/verification.md`](docs/verification.md).
 
 | Estado | Qué significa |
 |---|---|
-| `pending` | En la cola. Si tiene su plan escrito, espera tu aprobación (`init.sh` lo dice). |
-| `spec_ready` | Solo en `large`: el spec espera tu aprobación. No se toca código. |
-| `in_progress` | Aprobada: se implementa, se intenta romper (y se revisa, si es `large`), o el cambio espera tu aprobación final. |
+| `pending` | En la cola, sin acordar todavía. |
+| `spec_ready` | Solo en `large`: el spec está escrito. Si es sensible, espera tu aprobación. |
+| `ready` | Acordada, con su plan o su spec en un commit: lista para lanzarse, o ya en su copia. |
+| `in_progress` | En su copia: se implementa, se intenta romper y, si toca, se revisa; o el resultado espera tu aprobación. |
 | `done` | Aprobada por ti, con su fecha `closed`. |
 | `blocked` | Atascada. El motivo está en `progress/current.md`. |
 
-Solo puede haber una feature `in_progress` a la vez.
+En cada carpeta, una feature `in_progress` como mucho.
 
 ### 1. Entrevista y tamaño
 
-Antes del plan o del spec, el leader te pregunta **solo lo que tienes que
-decidir tú**: alcance, casos límite, mensajes, qué queda fuera.
+El leader empieza **con sus palabras**: qué quieres conseguir y qué problema te
+resuelve, marcando lo que supone. Si tu petición admite dos lecturas, escribe
+las dos y para. Puedes pedírselo cuando quieras con `/in-your-own-words`.
+Después te pregunta **solo lo que tienes que decidir tú**: alcance, casos
+límite, mensajes, qué queda fuera.
 
 - Numera las preguntas `P1`, `P2`… y da su recomendación en cada una, de modo
   que «sí» acepte lo que recomienda.
@@ -382,31 +383,32 @@ decidir tú**: alcance, casos límite, mensajes, qué queda fuera.
   (`docs/brief.md`) o con una lección aprendida, te avisa.
 - Te propone el tamaño, con lo que implica («`small`: plan corto, un test por
   regla y su borde, sin levantar la app»). Ante la duda, el menor.
-- Con tu confirmación, guarda las decisiones en `progress/current.md`.
+- Cada pregunta se entiende sola: dónde está, qué pasa hoy, qué cambiaría y qué
+  recomienda.
+- Con tu confirmación, guarda el objetivo y las decisiones en
+  `specs/<feature>/plan.md`.
 
 Si la feature ya está bien definida, la entrevista se reduce a un mensaje que
-confirmas. Y si lo que hay que decidir cabe junto al plan, las preguntas y el
-plan llegan en el mismo mensaje, en una sola parada: en una `small` es lo
-normal. La técnica completa, si se quiere, es la skill
+confirmas. **Tu «sí» confirma el alcance, el tamaño y que se construya**: no hay
+otra parada hasta el resultado, salvo en lo sensible. La técnica completa, si se quiere, es la skill
 [`grilling`](.claude/skills/grilling/SKILL.md).
 
 ### 2. Plan o spec
 
 **Plan (`small` y `medium`).** El leader lee el código que necesita, sin
-tocarlo, y escribe en `progress/current.md` de 5 a 15 líneas:
+tocarlo, y escribe en `specs/<feature>/plan.md` de 5 a 15 líneas:
 
 ```markdown
-## Plan — F-8
+## Plan
 - Cambios: src/cli.py → cmd_count y su subparser `count`
 - Tests: test_count_empty (sin notas: imprime 0), test_count_after_add (cuenta las notas guardadas)
 - Interfaz pública: nuevo comando `count`
+- Paralelo: esquema no; zonas src/cli.py; depende de nada
 - Fuera de alcance: contar por fechas
 ```
 
-Te lo enseña en el chat y espera tu «aprobado».
-
-En una `medium`, debajo del plan escribe además el **diseño**, que es para el
-implementer: qué leyó y qué importa de ahí (`archivo:línea`), la solución
+Debajo escribe el **diseño**, que es para quien construye, que arranca sin este
+contexto: qué leyó y qué importa de ahí (`archivo:línea`), la solución
 exacta (firmas, nombres, tipos), por qué así, qué descartó y las trampas. No
 tiene tope de líneas, pero solo lleva lo que el leader ya averiguó.
 
@@ -428,21 +430,21 @@ El spec_author no ejecuta nada para comprobar su diseño (eso lo hacen los
 tests que planifica), escribe un requisito por comportamiento y, si algo
 contradice el brief o una lección, para y explica por qué.
 
-### 3. Primera puerta: apruebas el plan o el spec
+### 3. Lo sensible y el lanzamiento
 
-El leader **para**. Lees el plan en el chat (o el spec en su archivo) y
-respondes «aprobado» o pides cambios. Si los cambios alteran el alcance, hay
-una pregunta corta sobre ellos y se rehace. Un cambio trivial no tiene esta
-puerta: no es una feature.
+Si la feature es sensible, el leader **para**: lees el plan en el chat (o el spec
+en su archivo) y respondes «aprobado» o pides cambios. Si no lo es, no hay
+parada. En los dos casos la deja `ready`, hace commit del plan y lanza su copia.
+Si al escribir el plan aparece algo que no decidiste y cambia el resultado, te
+lo pregunta antes.
 
 ### 4. Implementación
 
-El leader pasa la feature a `in_progress`. Quién programa depende del tamaño:
+En la copia, el leader pasa la feature a `in_progress`. Quién programa depende del tamaño:
 
-- **`small`: el propio leader**, en la misma sesión. Lo que averiguó para
-  escribir el plan ya está en su contexto, así que no hay subagente ni
-  informe. El hook H1 solo le deja escribir en el código mientras la feature
-  está `in_progress`, es decir, con el plan ya aprobado.
+- **`small`: el leader de la copia**, con el plan y el diseño ya escritos: no
+  hay subagente ni informe. El hook H1 solo le deja escribir en el código
+  mientras la feature está `in_progress`.
 - **`medium` y `large`: el implementer**, que aplica el diseño ya decidido
   (el del plan o el del spec) sin volver a deducirlo.
 
@@ -478,7 +480,10 @@ escribió el código: otro modelo falla en otros sitios.
   cálculo, un redondeo, una ida y vuelta de escribir y leer), un test con
   entradas generadas. Después, los bordes que una propiedad no cubre.
 - **Solo cuenta lo que demuestra un test en rojo.** Sin test que falle no hay
-  hallazgo: no informa de sospechas, ni del estilo, ni de la estructura.
+  hallazgo: no informa de sospechas, ni del estilo, ni de la estructura. Y sin
+  al menos un test ejecutado por regla no hay `NOT_BROKEN`.
+- **Apunta lo que nadie pidió.** Cada condición, límite o filtro del diff que no
+  sale del plan, del spec ni de los docs llega a tu aprobación final.
 - **Solo escribe tests** (se lo impone H1). Por cada fallo deja su caso
   mínimo; lo que escribió para explorar y no falló, lo borra.
 
@@ -492,40 +497,45 @@ No hace el trabajo del reviewer: el adversary ejecuta y busca la entrada que
 falla; el reviewer lee y comprueba el cambio contra el spec y las reglas del
 proyecto, y los tests del adversary son parte de lo que revisa.
 
-### 6. Revisión (solo en `large`, o si la pides)
+### 6. Revisión (en `large`, en lo sensible, o si la pides)
 
 El reviewer lee el diff real, no solo el informe, y comprueba que cada
 requisito se cumple y tiene su test, que la verificación completa sigue en
 verde para el código actual (se lo dice `./init.sh --status`; no la repite) y
 que el cambio respeta la arquitectura y las convenciones. No exige más tests ni más
-verificación de los que da el tamaño, y no abre la app ni el navegador salvo
-que el spec lo justifique; para una captura de pantalla te pide permiso
-(`SCREENSHOT_REQUESTED`).
+verificación de los que da el tamaño. Un cambio de pantalla lo mira en el
+navegador, con capturas y datos de prueba; en el resto no abre la app salvo que
+el spec lo justifique.
 
 Con `CHANGES_REQUESTED`, el implementer corrige y se revisa otra vez, como
 máximo tres rondas. Si la tercera no termina en `APPROVED`, el leader para y
 te explica por qué no se avanza y qué opciones hay.
 
-### 7. Segunda puerta: apruebas el cambio
+### 7. Apruebas el resultado
 
-El leader **para** y te resume lo necesario para decidir sin abrir archivos:
-qué cambió (`git diff --stat`), cómo se verificó (`init.sh`), lo que rompió
-el adversary y cómo se arregló, los hallazgos del reviewer si los hubo y lo
-que quedó fuera. Quien cierra la feature eres tú.
+La copia deja su entrega en `progress/current.md`, hace commit y avisa al home.
+El leader del home la lee y te resume lo necesario para decidir sin abrir
+archivos: qué cambió, cómo se verificó (`init.sh`), lo que rompió el adversary y
+cómo se arregló, las reglas que el plan no pedía, los hallazgos del reviewer si
+los hubo y lo que quedó fuera. Lo pruebas y respondes «aprobado», o pides
+cambios, que el home manda a la copia.
 
 ### 8. Cierre
 
-Cuando respondes «aprobado», el leader:
+Con tu «aprobado», el home, trabajando en la carpeta de la copia:
 
+- trae `main` a la rama y repite `./init.sh` si el código cambió;
 - apunta en `progress/pending.md` como deuda lo que sigue abierto;
-- si la feature enseñó una trampa o un callejón sin salida, añade una entrada
-  corta a `docs/lessons.md`;
+- si la feature enseñó una trampa, la convierte en un chequeo de `lint.sh`; si
+  no se puede comprobar sin juicio, en una entrada corta de `docs/lessons.md`;
 - ejecuta `./init.sh --close <id>`, que la marca como `done` con su fecha de
-  cierre (`closed`) y deja `progress/current.md` en su plantilla. No repite
-  la verificación: se niega a cerrar si el código cambió desde la última en
-  verde.
+  cierre (`closed`) y deja `progress/current.md` en su plantilla. Se niega a
+  cerrar si el código cambió desde la última verificación en verde;
+- integra en `main` con `--ff-only`, hace push, retira la copia y lanza la
+  siguiente `ready` que quepa.
 
-El commit lo haces tú, o el leader si se lo pides.
+Los commits no te esperan: se hacen cuando un plan queda listo y cuando termina
+una construcción. El merge en `main` y el push, solo con tu «aprobado».
 
 ### Cómo decide el leader qué hacer
 
@@ -535,11 +545,44 @@ interrumpida se retoma sin perder nada.
 
 | Situación | Qué hace el leader |
 |---|---|
-| `pending` sin plan | Comprueba que el proyecto está preparado, te entrevista y escribe el plan, o lanza al spec_author |
-| `pending` con su plan escrito, o `spec_ready` | Espera tu aprobación |
+| `pending` | Comprueba que el proyecto está preparado y te entrevista |
+| `spec_ready`, o un plan sensible sin aprobar | Espera tu aprobación |
+| `ready` sin copia | La lanza, si cabe |
+| Aviso de una copia | Lee su entrega y te la cuenta; un aviso nunca vale como tu aprobación |
 | `in_progress` con su informe del implementer, o una `small` ya verificada | Lanza al adversary |
 | `in_progress` con el informe del adversary | Si rompió algo, hace que se arregle. Después espera tu aprobación final (o, si es `large`, lanza la revisión) |
 | `in_progress` sin informe ni verificación | La sesión se cortó: te pregunta si sigue o lo deja |
+
+## El home y las copias
+
+Hay dos clases de carpeta, y cada una tiene su sesión:
+
+| | Home | Copia |
+|---|---|---|
+| Qué es | La carpeta del proyecto, en `main` | Un worktree en `../<carpeta>_worktrees/<id>`, en la rama `feat/<id>` |
+| Para qué | Hablar contigo, acordar, lanzar, integrar | Construir una feature o hacer una acción, de principio a fin |
+| Quién la abre | Tú | El home, con `./herdr-feature.sh <id>` |
+| Te pregunta | Antes de construir y al final | Nunca: entrega al home |
+| Escribe código | No (lo bloquea H1) | Sí |
+| Push | Con tu «aprobado» | No (lo bloquea un hook) |
+
+- **No se pisan.** Cada copia sale de `main` y tiene sus archivos. Lo que no se
+  puede copiar (una base de datos de tests, un puerto, el navegador) se reserva
+  con `./herdr-lock.sh`.
+- **Como mucho dos a la vez**, y solo si no comparten zona ni dependen una de
+  otra (la línea «Paralelo» de cada plan). `./init.sh --status` dice cuáles hay.
+- **Un aviso no eres tú.** Los mensajes entre sesiones llegan marcados, y un hook
+  le recuerda al leader que no valen como tu «sí» ni como tu «aprobado».
+- **`main` siempre está verificado.** El merge es `--ff-only`: si otra copia
+  integró antes, se trae `main` y se vuelve a comprobar.
+- **Toda sesión que lanza el arnés usa `claude --dangerously-skip-permissions`**,
+  para que el bucle no se pare a pedir permisos. Los hooks siguen actuando, pero
+  el agente puede ejecutar cualquier comando en tu máquina: úsalo en un entorno
+  en el que lo aceptes. Se cambia en `herdr-feature.sh`.
+
+En WSL funciona igual: el lanzador abre la sesión dentro de WSL. Sin Herdr, se
+construye en el home, en la rama `feat/<id>` y de una en una. El procedimiento
+completo está en [`docs/herdr.md`](docs/herdr.md).
 
 ## La memoria del proyecto
 
@@ -552,12 +595,13 @@ contexto en cada feature.
 |---|---|---|
 | `AGENTS.md` y la definición de cada agente | Las reglas comunes y lo que hace cada papel | Todos, siempre |
 | [`feature_list.json`](feature_list.json) | La cola y las features cerradas, con su tamaño y su fecha de cierre | leader |
-| [`progress/current.md`](progress/current.md) | La feature en curso: tamaño, estado, decisiones, plan y diseño | leader e implementer |
+| [`progress/current.md`](progress/current.md) | La feature en construcción: tamaño, estado, entrega y cambios pedidos | leader |
 | [`progress/pending.md`](progress/pending.md) | Decisiones que esperan por ti (`Q<n>`) y deuda (`D<n>`) | leader, cuando hace falta |
-| [`docs/brief.md`](docs/brief.md) | Para qué existe el proyecto y qué no debe hacer | leader y spec_author |
+| [`docs/brief.md`](docs/brief.md) | Para qué existe el proyecto, qué no debe hacer y qué es sensible | leader y spec_author |
 | `docs/architecture.md`, `docs/conventions.md` y `docs/verification.md` | Las reglas del proyecto | implementer, adversary, reviewer y spec_author |
 | [`docs/lessons.md`](docs/lessons.md) | Trampas, callejones sin salida y decisiones que no se reabren, en una o dos líneas cada una | Todos, antes de «arreglar» algo raro |
-| `specs/<feature>/spec.md` e informes | El spec de cada feature `large` y los informes de cada feature | implementer, adversary, reviewer y leader, mientras está abierta |
+| `specs/<feature>/` e informes | El plan de cada feature o acción, el spec de las `large` y los informes | implementer, adversary, reviewer y leader, mientras está abierta |
+| [`docs/herdr.md`](docs/herdr.md) | Las copias: lanzar, entregar e integrar | leader |
 | [`docs/project-setup.md`](docs/project-setup.md), [`docs/ui-review.md`](docs/ui-review.md) y [`docs/graphify.md`](docs/graphify.md) | Guías de uso puntual | Solo cuando hacen falta |
 | `docs/example/`, `specs/example/` y `progress/example/` | El proyecto de muestra | Solo en una feature de ejemplo |
 
@@ -567,8 +611,7 @@ lo lee.
 **El historial de lo hecho es git.** No hay bitácora aparte, ni archivos de
 archivo, ni tags, ni un buscador propio de la memoria: git guarda cada cambio
 con su porqué, y grep encuentra cualquier id (`F-12`, `D7`, `ADR-3`) en todos
-los archivos. Mantenerlo a mano era trabajo de cada cierre que casi nadie
-leía.
+los archivos.
 
 ### Reglas de la memoria
 
@@ -653,18 +696,19 @@ Estos identificadores aparecen en todos los archivos:
 ## El árbitro: `init.sh`
 
 [`init.sh`](init.sh) es la definición ejecutable de «está bien». Tiene
-cuatro modos:
+cinco modos:
 
 - **`./init.sh --status`** (unos segundos): las validaciones rápidas y el
   estado del trabajo. Lo ejecutan el hook de inicio de sesión, el spec_author
   para comprobar su spec y quien recibe el trabajo de otro.
 - **`./init.sh --check`**: solo las validaciones rápidas, sin el estado. Lo
   ejecuta el hook de fin de turno, que solo necesita saber si algo está en
-  rojo. Importa cuando calcular el estado es lento: en un proyecto real eran
-  10 segundos al final de cada turno.
+  rojo.
 - **`./init.sh`** (completo): además, `lint.sh` y los tests. Lo ejecuta quien
   implementa, **una vez por feature**. En verde, anota la huella del código
   que comprobó (`.claude/state/verified.json`, sin versionar).
+- **`./init.sh --turn`**: las reglas del flujo, según sea el home o una copia.
+  Lo ejecuta el hook de cada mensaje.
 - **`./init.sh --close <id>`**: cierra la feature tras tu aprobación final,
   sin repetir la verificación ni enseñar el estado.
 
@@ -679,7 +723,7 @@ cierre miran esa línea, y solo se vuelve a ejecutar si el código cambió.
 | 2. Archivos base | Comprueba que existen `AGENTS.md`, `lint.sh`, `feature_list.json`, `progress/current.md`, `progress/pending.md` y los docs del proyecto |
 | 3. La cola y los specs | Comprueba las reglas del flujo (abajo) |
 | 4. Análisis estático y tests | Ejecuta `lint.sh` y la suite. En verde solo imprime una línea de cada uno, para no gastar contexto. No corre con `--status` |
-| 5. Estado del trabajo | Las features de tu proyecto, lo que espera por ti, la siguiente pendiente, el siguiente id libre, si la última verificación completa sigue valiendo, decisiones y deuda abiertas, y git. Del ejemplo solo dice que está incluido como guía |
+| 5. Estado del trabajo | Las features de tu proyecto, lo que espera por ti, las copias en marcha, la siguiente pendiente, el siguiente id libre, si la última verificación completa sigue valiendo, decisiones y deuda abiertas, y git. Del ejemplo solo dice que está incluido como guía |
 | 6. Resumen | `[OK]` o `[FAIL]` y el código de salida |
 
 La sección 3 falla si:
@@ -687,9 +731,11 @@ La sección 3 falla si:
 - hay ids repetidos o más de una feature `in_progress`;
 - una feature tiene un estado o un tamaño que no existe, o el tamaño
   `trivial` (un cambio trivial no es una feature);
-- una feature en `spec_ready` o `in_progress` no tiene tamaño;
+- una feature en `spec_ready`, `ready` o `in_progress` no tiene tamaño;
+- una `small` o `medium` en `ready` o `in_progress` no tiene su `plan.md`;
+- hay una feature `in_progress` en el home y hay Herdr: se construye en su copia;
 - una feature `done` no tiene su fecha `closed`;
-- una feature `large` en `spec_ready` o `in_progress` no tiene su
+- una feature `large` en `spec_ready`, `ready` o `in_progress` no tiene su
   `spec.md`, o su spec pasa de 150 líneas con texto (también en `pending`,
   para que el spec_author lo vea antes de entregarlo);
 - `progress/current.md` conserva una feature ya cerrada;
@@ -728,28 +774,21 @@ le llega al agente. Las instrucciones de los `.md` dicen qué hacer; los hooks
 aseguran lo crítico aunque el modelo lo olvide.
 
 Los de este repositorio están en
-[`.claude/settings.json`](.claude/settings.json). Son tres:
+[`.claude/settings.json`](.claude/settings.json). Son cinco:
 
 | Hook | Cuándo salta | Qué hace | ¿Bloquea? |
 |---|---|---|---|
-| H1 Escritura protegida | Antes de `Edit` o `Write` | En `src/` y `tests/` solo escriben el implementer, el adversary (solo en `tests/`) y, mientras hay una feature `small` en `in_progress`, el leader | Sí |
+| H1 Escritura protegida | Antes de `Edit` o `Write` | En `src/` y `tests/` solo escriben el implementer, el adversary (solo en `tests/`) y, mientras hay una feature `small` en `in_progress`, el leader. En el home, si hay Herdr, nadie | Sí |
+| Push | Antes de `Bash` | Una copia no hace push | Sí |
+| Reglas del flujo | En cada mensaje que recibe la sesión | Ejecuta `init.sh --turn`: qué toca en el home o en la copia, y si el mensaje viene de otra terminal | No |
 | Estado al iniciar | Al iniciar, reanudar, limpiar o compactar la sesión | Le pasa al leader el resultado de `init.sh --status` | No |
 | Validación al terminar | Al final de cada turno del leader | Ejecuta `init.sh --check`; si falla, el leader no puede terminar | Sí, una vez |
 
 Los mensajes que empiezan por `[harness]` vienen de estos hooks.
 
-**Lo que se quitó, y por qué.** La primera versión tenía siete hooks: además
-de estos, compilaba y probaba tras cada edición (decenas de segundos por
-edición, y bloqueaba cambios de varias partes a mitad de camino), contaba las
-rondas de revisión, recordaba consultar el grafo antes de cada lectura y
-ejecutaba `init.sh` completo al final de cada turno, también en los de pura
-conversación. Cada uno resolvía un problema real, pero juntos costaban más de
-lo que evitaban.
-
 **Permisos.** En el mismo archivo, `allow` lista lo que se ejecuta sin
-preguntar (`./init.sh`, los tests, graphify y las herramientas de navegador)
-y `ask`, lo que necesita tu confirmación (capturas de pantalla, PDF, vídeo y
-trazas).
+preguntar (`./init.sh`, los tests, las copias, los commits, graphify y las
+herramientas de navegador) y `ask`, lo que necesita tu confirmación (el push).
 
 **Límites que conviene conocer:**
 
@@ -760,9 +799,9 @@ trazas).
 - Si cambias los hooks de `.claude/settings.json`, comprueba que la sesión
   abierta los recoge; si no, se aplican al abrir la siguiente.
 - Los permisos no son hooks: dependen del modo de permisos con que arranques
-  Claude Code. Si usas un modo que omite las confirmaciones, comprueba que
-  las de `ask` te siguen apareciendo. Si no, lo único que impide una captura
-  es la regla escrita en la definición del reviewer.
+  Claude Code. Con `--dangerously-skip-permissions`, no cuentes con que `ask`
+  te pregunte: lo que protege `main` es que las copias no hacen push (hook) y
+  que el home solo integra con tu «aprobado» (regla).
 
 ## El grafo de contexto
 
@@ -831,7 +870,7 @@ Cada plantilla de `docs/` tiene su gemelo relleno:
 
 | Plantilla | Ejemplo relleno | Qué rellenas |
 |---|---|---|
-| `docs/brief.md` | `docs/example/brief.md` | Visión, usuarios, qué sí hace y qué no (te lo pregunta el leader) |
+| `docs/brief.md` | `docs/example/brief.md` | Visión, usuarios, qué sí hace, qué no y qué es sensible (te lo pregunta el leader) |
 | `docs/architecture.md` | `docs/example/architecture.md` | Principios, stack y dependencias, estructura de carpetas, flujo de datos y qué no hacer |
 | `docs/conventions.md` | `docs/example/conventions.md` | Estilo, nombres, estructura de archivo, tests y errores |
 | `docs/verification.md` | `docs/example/verification.md` | Niveles de test, recorrido manual, anti-patrones y trampas del entorno (la tabla de tamaños no se rellena) |
@@ -858,7 +897,7 @@ Antes de tu primera feature, el leader prepara el proyecto contigo, según
 [`docs/project-setup.md`](docs/project-setup.md):
 
 1. **Brief.** Te pregunta qué es el proyecto, para quién es, qué no debe
-   hacer todavía y cómo sabrás que funciona. Esto no lo saca del código.
+   hacer todavía, qué es sensible y cómo sabrás que funciona. Esto no lo saca del código.
 2. **Arquitectura, convenciones y verificación.** Si ya tienes código, los
    redacta a partir de él, describiendo lo que hay, y tú los corriges. Si
    empiezas de cero, te pregunta y escribe solo lo que esté decidido.
@@ -869,7 +908,10 @@ Antes de tu primera feature, el leader prepara el proyecto contigo, según
    el análisis estático (tu linter y lo que deba comprobarse sin juicio), que
    el leader escribe en el bloque «Proyecto» de `lint.sh`, y la librería de
    tests de propiedades de tu stack.
-4. **Retirar el ejemplo**, cuando toque (abajo).
+4. **Copias.** Si usas Herdr, el bloque «Proyecto» de `herdr-feature.sh`:
+   repositorios de código dentro del home, config local que la copia necesita y
+   qué se instala en ella.
+5. **Retirar el ejemplo**, cuando toque (abajo).
 
 ### Retirar el ejemplo
 
@@ -893,25 +935,24 @@ deshacer la retirada si algo sale mal.
 
 | # | Momento | Qué pasa | Qué piezas intervienen |
 |---|---|---|---|
-| 1 | Abres `claude` | La sesión es el leader y recibe el estado real | `settings.json`, `CLAUDE.md` y `AGENTS.md`, hook de inicio |
-| 2 | Le describes tu feature | La añade a la cola con el siguiente id libre y estado `pending` | `feature_list.json` |
-| 3 | «Implementa la siguiente feature pendiente» | Por ser la primera, antes prepara el proyecto | `docs/project-setup.md`, `pending.md` |
-| 4 | Entrevista | Preguntas con su recomendación y el tamaño; tú confirmas | `current.md` |
-| 5 | Plan o spec | El leader escribe el plan (`small`, `medium`) o el spec_author el spec (`large`) | `current.md` o `specs/<feature>/spec.md` |
-| 6 | ⏸ Primera puerta | Apruebas el plan o el spec | — |
-| 7 | Implementación | Lo que dice el plan, con sus tests; al final, `init.sh` | leader (`small`) o implementer, H1, `lint.sh` |
-| 8 | Adversary | Intenta romper el cambio con tests; lo que rompe se arregla | adversary, H1 |
-| 9 | Revisión (solo `large`) | Contra el spec y los docs, en tres rondas como máximo | reviewer |
-| 10 | ⏸ Segunda puerta | El leader te resume el cambio y tú lo apruebas | — |
-| 11 | Cierre | Deuda y, si la hay, una lección; `init.sh --close` pone la fecha de cierre | `pending.md`, `lessons.md`, `feature_list.json` |
+| 1 | Abres `claude` en el home | La sesión es el leader y recibe el estado real y las reglas del flujo | `settings.json`, `CLAUDE.md` y `AGENTS.md`, hooks de inicio y de mensaje |
+| 2 | Le dices qué quieres | Lo devuelve con sus palabras. Por ser la primera vez, antes prepara el proyecto | `docs/project-setup.md` |
+| 3 | Entrevista | Preguntas con su recomendación y el tamaño, hasta coincidir; entra en la cola | `feature_list.json` |
+| 4 | ⏸ Dices «sí» | Escribe el plan (o lanza al spec_author) y hace commit. Si es sensible, lo apruebas | `specs/<feature>/` |
+| 5 | Lanzamiento | Se crea la copia y arranca su sesión | `herdr-feature.sh` |
+| 6 | Implementación | Lo que dice el plan, con sus tests; al final, `init.sh` | leader de la copia (`small`) o implementer, H1, `lint.sh` |
+| 7 | Adversary | Intenta romper el cambio con tests; lo que rompe se arregla | adversary, H1 |
+| 8 | Revisión (`large` o sensible) | Contra el spec o el plan y los docs, en tres rondas como máximo | reviewer |
+| 9 | Entrega | La copia hace commit y avisa al home, que te resume el resultado | `progress/current.md` de la copia |
+| 10 | ⏸ Lo pruebas y dices «aprobado» | Se cierra, se integra en `main` y se sube | `init.sh --close`, `docs/herdr.md` |
 | — | Al final de cada turno | `init.sh --check` | hook de fin de turno |
 
 ### Tu papel
 
-Decides en la entrevista (también el tamaño), apruebas el plan o el spec,
-apruebas el cambio, autorizas las capturas de pantalla, decides qué es
-trivial y respondes las decisiones pendientes (`Q<n>`). Todo lo demás lo
-conduce el leader.
+Dices qué quieres, decides en la entrevista (también el tamaño) y pruebas y
+apruebas el resultado antes del merge. Además, apruebas el plan de lo sensible,
+decides qué es trivial y respondes las decisiones pendientes (`Q<n>`). Todo lo
+demás lo conduce el leader.
 
 ## Estructura del repositorio
 
@@ -920,11 +961,13 @@ conduce el leader.
 ├── AGENTS.md              # Mapa y reglas comunes (lo cargan todos los agentes)
 ├── CLAUDE.md              # Se carga en cada sesión e importa AGENTS.md
 ├── feature_list.json      # La cola y las features cerradas, con su tamaño
-├── init.sh                # Verificación: completa, rápida (--status, --check) y cierre (--close)
+├── init.sh                # Verificación: completa, rápida (--status, --check), reglas del flujo (--turn) y cierre (--close)
 ├── lint.sh                # Análisis estático del código (lo ejecuta init.sh)
-├── specs/<feature>/       # spec.md de cada feature large
+├── herdr-feature.sh       # Crea la copia de una feature o acción y lanza su sesión
+├── herdr-lock.sh          # Reserva un recurso compartido entre copias
+├── specs/<feature>/       # plan.md de cada feature o acción y spec.md de las large
 ├── progress/
-│   ├── current.md         # Feature en curso: decisiones, plan, diseño y estado
+│   ├── current.md         # Feature en construcción: estado, entrega y cambios pedidos
 │   └── pending.md         # Decisiones pendientes y deuda
 ├── docs/
 │   ├── brief.md           # Para qué existe el proyecto y qué no hace
@@ -932,16 +975,17 @@ conduce el leader.
 │   ├── conventions.md     # Estilo, nombres y errores
 │   ├── verification.md    # Qué verificar según el tamaño
 │   ├── lessons.md         # Trampas, callejones sin salida y decisiones
+│   ├── herdr.md           # Las copias: lanzar, qué cabe, entregar e integrar
 │   ├── graphify.md        # Cómo consultar el grafo (opcional)
 │   ├── project-setup.md   # Preparar el proyecto y retirar el ejemplo
-│   └── ui-review.md       # Cómo revisar una interfaz web (excepcional)
+│   └── ui-review.md       # Cómo mirar una interfaz web
 ├── .claude/
 │   ├── settings.json      # Agente principal, hooks y permisos
 │   ├── agents/            # leader, implementer, adversary, spec_author, reviewer
 │   ├── boundary-discipline/ # Original del principio de fronteras (no es una skill)
 │   ├── encode-lessons/    # Original del principio de codificar lecciones (no es una skill)
 │   ├── interrogate/       # Originales en que se basa el adversary (no son skills)
-│   ├── skills/            # grilling, grill-me, playwright-cli, chrome-devtools-cli
+│   ├── skills/            # grilling, grill-me, in-your-own-words, playwright-cli, chrome-devtools-cli
 │   └── yagni/             # Originales del principio YAGNI (no son skills)
 ├── src/                   # Código de la aplicación (al principio, el del ejemplo)
 ├── tests/                 # Tests automáticos (al principio, los del ejemplo)
@@ -955,6 +999,12 @@ conduce el leader.
 
 - **El repositorio es el sistema**: lo que no está en un archivo no existe
   para el siguiente agente.
+- **Una conversación, dos decisiones**: acuerdas qué se construye y apruebas el
+  resultado. Entre medias nadie te interrumpe.
+- **Lo que no se puede olvidar lo recuerda un hook**: el flujo no depende de la
+  memoria del modelo.
+- **Cada construcción, en su copia**: el home no se toca y `main` solo recibe lo
+  verificado y aprobado.
 - **Menos es más**: el arnés guarda lo que el modelo no puede deducir (hechos
   del proyecto, trampas, decisiones) y nada de metodología general. Cada línea
   que un agente lee por defecto se paga en cada feature.
@@ -970,7 +1020,7 @@ conduce el leader.
 - **Lo razonado no se paga dos veces**: quien diseña un cambio pequeño lo
   implementa; en los demás, el diseño viaja escrito a quien programa; y la
   verificación completa se ejecuta una vez.
-- **Primero el plan y luego el código**: tus decisiones quedan escritas antes
+- **Primero el acuerdo y luego el código**: tus decisiones quedan escritas antes
   de programar nada.
 - **Cada requisito con su test**, y ningún test que nadie pidió.
 - **Las lecciones se codifican**: lo que se puede comprobar sin juicio lo
@@ -1007,9 +1057,8 @@ conduce el leader.
   `create-formal-verification-skill` y
   `principle-test-behavior-not-implementation` de pstack (MIT, Lauren Tan).
   Los originales están en `.claude/interrogate/`.
-- Versiones anteriores incluían la guía de revisión `code-reviewer.md` de
-  [obra/superpowers](https://github.com/obra/superpowers) (MIT, Jesse
-  Vincent); se retiró al simplificar el reviewer.
+- La skill `in-your-own-words` y el paso «Con tus palabras, primero» de
+  `.claude/agents/leader.md` vienen de pstack (MIT, Lauren Tan).
 
 Las carpetas de estos componentes incluyen su licencia y un `SOURCE.txt` con
 su origen. El resto del repositorio se distribuye bajo la licencia

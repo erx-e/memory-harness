@@ -1,14 +1,13 @@
 # Revisión de UI
 
-> Procedimiento del `reviewer` para comprobar una interfaz web. Vive aquí y
-> no en su definición porque la mayoría de las features no lo necesitan:
-> léelo solo cuando aplique.
+> Procedimiento para comprobar una interfaz web, para quien implementa, el
+> `adversary`, el `reviewer` y el leader. Vive aquí y no en sus definiciones
+> porque muchas features no lo necesitan: léelo solo cuando aplique.
 
-**Cuándo aplica.** Solo si el spec aprobado justifica abrir el navegador
-(`docs/verification.md`: en ningún tamaño se hace por defecto) y el cambio
-toca una interfaz que se ve en el navegador (HTML, CSS, plantillas, componentes o JavaScript de cliente), o si
-algún `R<n>` describe algo que el usuario ve o hace en una página. Si no, no
-abras el navegador ni leas las skills. Una CLI de terminal no es una UI web:
+**Cuándo aplica.** En todo cambio que crea una pantalla o cambia su aspecto o
+su interacción: quien implementa la
+mira antes de darla por hecha, y el reviewer, si lo hay, también. En el resto,
+solo si el plan o el spec lo justifica. Una CLI de terminal no es una UI web:
 su salida se revisa con los tests y ejecutándola.
 
 ## Qué vía usar
@@ -65,46 +64,23 @@ la skill choca con las reglas de este archivo, mandan estas reglas.
    `chrome-devtools stop`. Después para la app como indica
    `docs/verification.md`.
 
-**Solo las CLI.** No uses herramientas MCP de Playwright ni de Chrome
-DevTools, no escribas scripts ni tests de Playwright o Puppeteer, y no uses
-`npx playwright` ni `evaluate_script --sourcePath`. Si el proyecto tiene
-tests de navegador, ya los ejecuta `./init.sh`.
+**Herramientas.** Las dos CLI de arriba y las demás herramientas de prueba ya
+instaladas. No se instala ninguna nueva sin que el plan o el spec lo diga, ni
+se dejan en el repositorio scripts o tests de navegador que el plan no pida.
 
-## Capturas de pantalla: prohibidas por defecto
+## Capturas de pantalla: permitidas con datos de prueba
 
-No uses ningún comando que genere o grabe una imagen, ni guardes en disco
-informes o trazas, porque también las incluyen:
+El aspecto de una pantalla no se ve leyendo texto. Se hacen con `playwright-cli screenshot` o
+`chrome-devtools take_screenshot` y se abren con `Read`.
 
-- `playwright-cli`: `screenshot`, `pdf`, `video-*`, `tracing-*`, `show` (su
-  panel devuelve capturas anotadas), ni `run-code` o `eval` para capturar.
-- `chrome-devtools`: `take_screenshot`, `screencast_*`, la opción
-  `--experimentalVision` (sus comandos trabajan con capturas), las opciones
-  `--filePath` y `--outputDirPath` (guardan trazas e informes completos de
-  Lighthouse), ni `evaluate_script` para capturar. `lighthouse_audit` sin
-  `--outputDirPath` sí puedes usarlo: devuelve texto.
-
-Tampoco abras imágenes con `Read`. Lo que las skills proponen con capturas
-(`show --annotate` para revisar UI, adjuntar capturas a un PR) no va
-contigo.
-
-Solo hay dos excepciones:
-
-- **Te lo indican.** El prompt con el que te lanza el leader autoriza
-  expresamente una captura de parte del humano. Haces solo esa captura, la
-  miras y la borras al terminar.
-- **Es realmente necesaria.** Un problema no se puede resolver sin ver la
-  imagen (por ejemplo, un solapamiento o un color que los comandos de texto
-  no revelan). **No la hagas**: pide permiso al humano a través del leader.
-  1. Si ya tienes motivos para `CHANGES_REQUESTED`, no pidas la captura:
-     emite ese veredicto y anota el punto en "Verificación de UI" para la
-     siguiente ronda.
-  2. Si no, termina el resto del protocolo y escribe
-     `progress/review_<name>.md` con `**Veredicto:** SCREENSHOT_REQUESTED`.
-     En "Verificación de UI" añade una "Solicitud de captura" con la página
-     o el elemento, el comando exacto y por qué no bastan los comandos de
-     texto (snapshot, estilos, `eval`).
-  3. Responde `SCREENSHOT_REQUESTED -> progress/review_<name>.md`.
-
-  El leader se lo pregunta al humano y te vuelve a lanzar con su respuesta.
-  Si el humano dice que no, no haces la captura: anota en "Verificación de
-  UI" lo que quedó sin verificar y emite el veredicto con lo que tienes.
+- **Solo datos inventados.** Nunca con datos reales, credenciales ni
+  tokens a la vista, ni contra producción.
+- **Qué se mira**, en 1440 y 390 px de ancho: que el contenido no se estira ni
+  se queda vacío, la jerarquía (qué se ve primero), la alineación, el
+  contraste, los estados vacío, con datos y con muchos datos, y lo que pasa al
+  interactuar (pasar, pulsar, arrastrar, abrir un panel).
+- **Se juzga contra el sistema de diseño del proyecto,** si lo tiene. Un defecto visual es un
+  hallazgo como cualquier otro, con la pantalla y el ancho.
+- Se guardan fuera de los repositorios y se borran al terminar. Las que pida
+  ver el humano se le enseñan.
+- Vídeos, trazas y PDF, solo si una captura no basta, y se borran igual.
