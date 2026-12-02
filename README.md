@@ -470,8 +470,9 @@ El informe del implementer cabe en unas líneas. El de muestra
 
 Quien escribe un cambio lo prueba con los casos que imaginó al escribirlo.
 Por eso, en cuanto una feature `small`, `medium` o `large` está implementada
-y verificada, el leader lanza al adversary, con un modelo distinto del que
-escribió el código: otro modelo falla en otros sitios.
+y verificada, el leader lanza al adversary, con el modelo más capaz que no
+sea el que escribió el código, nunca uno menor: otro modelo falla en otros
+sitios.
 
 - **Ataca la intención, no el código.** Antes de leer la implementación
   escribe qué promete el cambio, una línea por regla. El resultado que espera

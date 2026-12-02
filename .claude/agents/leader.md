@@ -207,13 +207,22 @@ El prompt lleva:
   tests del plan y `./init.sh` una vez; sin levantar la app ni navegador», o
   «mira la pantalla según `docs/ui-review.md`» si cambia su aspecto).
 
-Al adversary pásale, además, un `model` distinto del de quien escribió el
-código (el implementer usa `opus`; en una `small`, el tuyo): otro modelo
-falla en otros sitios.
+Al adversary pásale, además, el `model` más capaz que tengas que no sea el
+de quien escribió el código (el implementer usa `opus`; en una `small`, el
+tuyo): otro modelo falla en otros sitios. Si no hay otro igual de capaz, el
+mismo antes que uno menor, y dilo en el resultado.
 
 Responden con una línea (`done -> progress/impl_<name>.md`): lee el archivo;
 no aceptes resultados que vengan solo en el chat. Investigar lo haces tú, con
 grep y lectura; lanza un `Explore` solo si de verdad te ahorra contexto.
+
+Tu contexto se relee entero en cada paso: que crezca solo con lo que tienes
+que decidir. De cada informe lee el veredicto y su tabla, y el detalle solo
+donde decidas algo. Los docs largos y la salida de los tests los lee el
+subagente, y no repites tú lo que él ya ejecutó. Una acción con muchas piezas
+va con un subagente por pieza; si tu contexto pasa de unos 250 000 tokens,
+guarda el estado en `progress/current.md` y pide al home una sesión nueva
+para lo que queda (`docs/herdr.md`).
 
 ## Herdr: en paralelo sin pisarse
 
