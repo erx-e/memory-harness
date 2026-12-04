@@ -73,7 +73,7 @@ hooks comprueban que se cumple. El sistema tiene siete piezas:
 
 | Pieza | Dónde está | Para qué sirve |
 |---|---|---|
-| Instrucciones | [`CLAUDE.md`](CLAUDE.md) → [`AGENTS.md`](AGENTS.md) y [`.claude/agents/`](.claude/agents/) | Las reglas comunes y lo que hace cada agente |
+| Instrucciones | [`CLAUDE.md`](CLAUDE.md) → [`AGENTS.md`](AGENTS.md) y [`.claude/agents/`](.claude/agents/) | El producto, las reglas comunes y lo que hace cada agente |
 | Agentes | `leader`, `implementer`, `adversary` y, en los cambios grandes, `spec_author` y `reviewer` | Repartir el trabajo y que nadie apruebe lo suyo |
 | Memoria | [`feature_list.json`](feature_list.json), [`progress/`](progress/), `specs/` y [`docs/lessons.md`](docs/lessons.md) | Que nada dependa de que alguien recuerde |
 | Convenciones | [`docs/architecture.md`](docs/architecture.md), [`docs/conventions.md`](docs/conventions.md) y [`docs/verification.md`](docs/verification.md) | Dejar escrito qué es un buen trabajo y cuánto verificar |
@@ -177,8 +177,9 @@ leader confirma contigo que lo es, se hace en su copia y tú lo apruebas.
    `"agent": "leader"`. No hablas con un Claude genérico, sino con un
    orquestador. En el home acuerda contigo y lanza; en una copia, construye lo
    acordado.
-2. **Se cargan las reglas comunes.** `CLAUDE.md` importa `AGENTS.md`: el mapa
-   del repositorio y las reglas que valen para todos. Esto ocurre también en
+2. **Se cargan las reglas comunes.** `CLAUDE.md` importa `AGENTS.md`: el
+   producto (para qué existe el proyecto y sus límites), el mapa del
+   repositorio y las reglas que valen para todos. Esto ocurre también en
    cada subagente.
 3. **El leader recibe el estado real.** Un hook ejecuta `./init.sh --status`
    y le pasa el resultado: las features de tu proyecto, lo que espera tu
@@ -221,7 +222,9 @@ es trivial.
 
 El leader solo puede lanzar los agentes de la lista `Agent(...)` de su
 cabecera, y Claude Code carga las definiciones al iniciar la sesión: un
-agente nuevo, o un cambio en esa lista, vale desde la siguiente.
+agente nuevo, o un cambio en esa lista, vale desde la siguiente. `init.sh`
+comprueba que cada definición se lee y que está en esa lista: sin eso, lanzar
+el agente da «Agent type not found».
 
 ### Cómo se coordinan
 
@@ -253,7 +256,7 @@ agente nuevo, o un cambio en esa lista, vale desde la siguiente.
 | Agente | Qué lee |
 |---|---|
 | implementer | `architecture.md`, `conventions.md` y `verification.md` (cortos), de `lessons.md` lo que toque su cambio, y el plan con su diseño o el spec |
-| spec_author | `brief.md` y `architecture.md`, de `lessons.md` lo que toque su diseño, y las decisiones de tu entrevista |
+| spec_author | `architecture.md`, de `lessons.md` lo que toque su diseño, y las decisiones de tu entrevista. El producto ya le llega con `AGENTS.md` |
 | adversary | De `conventions.md`, los tests; de `verification.md`, las trampas del entorno; de `lessons.md`, lo que toque; el plan o el spec, y el diff |
 | reviewer | Lo mismo que el implementer, más el spec, los informes del implementer y del adversary, y el diff |
 
@@ -322,7 +325,7 @@ flowchart TD
     W -->|"no"| N
     N --> G2{"⏸ Lo pruebas: ¿apruebas el resultado?"}
     G2 -->|"pides cambios"| C
-    G2 -->|"aprobado"| D["El home integra en main y hace push: done"]
+    G2 -->|"aprobado"| D["La copia prepara la integración y cierra; el home integra en main y hace push: done"]
 ```
 
 | Tamaño | Qué cambia | Antes de implementar | Quién implementa | Verificación |
@@ -341,8 +344,8 @@ en `progress/` y, si demuestra fallos, deudas `D<n>` para que decidas. Se
 acuerda igual y corre en su copia; si hay que cambiar código, es una feature.
 
 **Lo sensible lleva más rigor.** Lo que toca dinero, datos personales, permisos
-o credenciales, o lo que marque `docs/brief.md`: apruebas también el plan o el
-spec, y lo revisa el reviewer sea cual sea el tamaño.
+o credenciales, o lo que marque «El producto» de `AGENTS.md`: apruebas también
+el plan o el spec, y lo revisa el reviewer sea cual sea el tamaño.
 
 **Todo cambio con lógica se intenta romper.** En los tres tamaños, al
 terminar la implementación, el adversary ataca el cambio con propiedades y
@@ -377,10 +380,12 @@ límite, mensajes, qué queda fuera.
 - Numera las preguntas `P1`, `P2`… y da su recomendación en cada una, de modo
   que «sí» acepte lo que recomienda.
 - Lo que se puede averiguar (qué hay en el código, qué usa qué) lo busca él.
+  Si depende de una norma o de un servicio de terceros, también en sus
+  fuentes oficiales, y lo que no es oficial te lo presenta marcado como tal.
 - Por defecto recomienda lo mínimo que cumple el `acceptance`; lo futuro va a
   «Fuera de alcance» o a una deuda, no a la feature.
 - Si una respuesta choca con lo que el proyecto no debe hacer
-  (`docs/brief.md`) o con una lección aprendida, te avisa.
+  (`AGENTS.md` › Qué NO hace) o con una lección aprendida, te avisa.
 - Te propone el tamaño, con lo que implica («`small`: plan corto, un test por
   regla y su borde, sin levantar la app»). Ante la duda, el menor.
 - Cada pregunta se entiende sola: dónde está, qué pasa hoy, qué cambiaría y qué
@@ -428,13 +433,16 @@ qué así, una alternativa descartada y las trampas) y tareas. Un fragmento del 
 
 El spec_author no ejecuta nada para comprobar su diseño (eso lo hacen los
 tests que planifica), escribe un requisito por comportamiento y, si algo
-contradice el brief o una lección, para y explica por qué.
+contradice «El producto» o una lección, para y explica por qué.
 
 ### 3. Lo sensible y el lanzamiento
 
-Si la feature es sensible, el leader **para**: lees el plan en el chat (o el spec
-en su archivo) y respondes «aprobado» o pides cambios. Si no lo es, no hay
-parada. En los dos casos la deja `ready`, hace commit del plan y lanza su copia.
+Si la feature es sensible, el leader **para**: lees el plan o el spec en el
+chat y respondes «aprobado» o pides cambios. El spec te lo enseña entero y en
+lenguaje llano, nunca solo su ruta ni un resumen: qué significa aprobarlo, los
+requisitos por temas con sus bordes y los textos literales que verá quien use
+el producto, el diseño y lo descartado, y al final sus preguntas; y otra vez
+entero cada vez que cambie. Si no lo es, no hay parada. En los dos casos la deja `ready`, hace commit del plan y lanza su copia.
 Si al escribir el plan aparece algo que no decidiste y cambia el resultado, te
 lo pregunta antes.
 
@@ -523,7 +531,9 @@ cambios, que el home manda a la copia.
 
 ### 8. Cierre
 
-Con tu «aprobado», el home, trabajando en la carpeta de la copia:
+Con tu «aprobado», el home le manda a la copia `integra <id>`. La integración
+la prepara ella, que tiene el contexto de la feature, para que el home no
+cargue con merges ni con salidas de `./init.sh`:
 
 - trae `main` a la rama y repite `./init.sh` si el código cambió;
 - apunta en `progress/pending.md` como deuda lo que sigue abierto;
@@ -532,8 +542,12 @@ Con tu «aprobado», el home, trabajando en la carpeta de la copia:
 - ejecuta `./init.sh --close <id>`, que la marca como `done` con su fecha de
   cierre (`closed`) y deja `progress/current.md` en su plantilla. Se niega a
   cerrar si el código cambió desde la última verificación en verde;
-- integra en `main` con `--ff-only`, hace push, retira la copia y lanza la
-  siguiente `ready` que quepa.
+- hace commit del cierre y avisa al home de que es integrable.
+
+Al home le queda integrar en `main` con `--ff-only`, hacer push, retirar la
+copia y lanzar la siguiente `ready` que quepa. Si en la conversación no queda
+nada abierto, te propone `/clear`: todo está en disco, y la sesión limpia
+recibe el estado del hook de inicio.
 
 Los commits no te esperan: se hacen cuando un plan queda listo y cuando termina
 una construcción. El merge en `main` y el push, solo con tu «aprobado».
@@ -550,6 +564,8 @@ interrumpida se retoma sin perder nada.
 | `spec_ready`, o un plan sensible sin aprobar | Espera tu aprobación |
 | `ready` sin copia | La lanza, si cabe |
 | Aviso de una copia | Lee su entrega y te la cuenta; un aviso nunca vale como tu aprobación |
+| Tu «aprobado» a una entrega | Manda `integra <id>` a la copia y, cuando ella avisa de que es integrable, integra en `main` y sube |
+| `integra <id>` del home, en una copia | Prepara la integración: trae `main`, verifica, cierra y avisa |
 | `in_progress` con su informe del implementer, o una `small` ya verificada | Lanza al adversary |
 | `in_progress` con el informe del adversary | Si rompió algo, hace que se arregle. Después espera tu aprobación final (o, si es `large`, lanza la revisión) |
 | `in_progress` sin informe ni verificación | La sesión se cortó: te pregunta si sigue o lo deja |
@@ -561,7 +577,7 @@ Hay dos clases de carpeta, y cada una tiene su sesión:
 | | Home | Copia |
 |---|---|---|
 | Qué es | La carpeta del proyecto, en `main` | Un worktree en `../<carpeta>_worktrees/<id>`, en la rama `feat/<id>` |
-| Para qué | Hablar contigo, acordar, lanzar, integrar | Construir una feature o hacer una acción, de principio a fin |
+| Para qué | Hablar contigo, acordar, lanzar, integrar | Construir una feature o hacer una acción, de principio a fin, y preparar su integración |
 | Quién la abre | Tú | El home, con `./herdr-feature.sh <id>` |
 | Te pregunta | Antes de construir y al final | Nunca: entrega al home |
 | Escribe código | No (lo bloquea H1) | Sí |
@@ -573,9 +589,14 @@ Hay dos clases de carpeta, y cada una tiene su sesión:
 - **Como mucho dos a la vez**, y solo si no comparten zona ni dependen una de
   otra (la línea «Paralelo» de cada plan). `./init.sh --status` dice cuáles hay.
 - **Un aviso no eres tú.** Los mensajes entre sesiones llegan marcados, y un hook
-  le recuerda al leader que no valen como tu «sí» ni como tu «aprobado».
+  le recuerda al leader que no valen como tu «sí» ni como tu «aprobado». La
+  única orden entre sesiones es `integra <id>`, que el home manda a la copia
+  después de tu «aprobado».
 - **`main` siempre está verificado.** El merge es `--ff-only`: si otra copia
   integró antes, se trae `main` y se vuelve a comprobar.
+- **El home no arrastra contexto.** Lo de cada feature vive en disco: al
+  integrar una o lanzar una copia, si no queda nada abierto, el leader te
+  propone `/clear`. Lo que no se acumula es la suma de varias features.
 - **Toda sesión que lanza el arnés usa `claude --dangerously-skip-permissions`**,
   para que el bucle no se pare a pedir permisos. Los hooks siguen actuando, pero
   el agente puede ejecutar cualquier comando en tu máquina: úsalo en un entorno
@@ -594,11 +615,10 @@ contexto en cada feature.
 
 | Archivo | Qué guarda | Quién lo lee |
 |---|---|---|
-| `AGENTS.md` y la definición de cada agente | Las reglas comunes y lo que hace cada papel | Todos, siempre |
+| `AGENTS.md` y la definición de cada agente | El producto (para qué existe el proyecto, qué no debe hacer y qué es sensible), las reglas comunes y lo que hace cada papel | Todos, siempre |
 | [`feature_list.json`](feature_list.json) | La cola y las features cerradas, con su tamaño y su fecha de cierre | leader |
 | [`progress/current.md`](progress/current.md) | La feature en construcción: tamaño, estado, entrega y cambios pedidos | leader |
 | [`progress/pending.md`](progress/pending.md) | Decisiones que esperan por ti (`Q<n>`) y deuda (`D<n>`) | leader, cuando hace falta |
-| [`docs/brief.md`](docs/brief.md) | Para qué existe el proyecto, qué no debe hacer y qué es sensible | leader y spec_author |
 | `docs/architecture.md`, `docs/conventions.md` y `docs/verification.md` | Las reglas del proyecto | implementer, adversary, reviewer y spec_author |
 | [`docs/lessons.md`](docs/lessons.md) | Trampas, callejones sin salida y decisiones que no se reabren, en una o dos líneas cada una | Todos, antes de «arreglar» algo raro |
 | `specs/<feature>/` e informes | El plan de cada feature o acción, el spec de las `large` y los informes | implementer, adversary, reviewer y leader, mientras está abierta |
@@ -648,9 +668,9 @@ segundo.
 
 ## Las convenciones del proyecto
 
-Las reglas del proyecto son cinco archivos: `docs/brief.md`,
-`docs/architecture.md`, `docs/conventions.md`, `docs/verification.md` y
-`docs/lessons.md`.
+Las reglas del proyecto son la sección «El producto» de `AGENTS.md`, que
+todos los agentes traen cargada, y cuatro archivos: `docs/architecture.md`,
+`docs/conventions.md`, `docs/verification.md` y `docs/lessons.md`.
 
 | Archivo | Qué fija |
 |---|---|
@@ -673,7 +693,7 @@ Vienen como **plantillas con huecos** `<...>`, y su versión rellena para el
 ejemplo está en [`docs/example/`](docs/example/). Un hueco es peligroso: el
 agente que lo lea lo rellenará con lo que tenga más cerca. `init.sh` falla si
 una feature de tu proyecto avanza con huecos en la arquitectura, las
-convenciones o la verificación (en el brief solo avisa). Lo que no esté
+convenciones o la verificación (en «El producto» solo avisa). Lo que no esté
 decidido se escribe como «Sin decidir todavía» y se apunta como decisión
 pendiente.
 
@@ -739,6 +759,9 @@ La sección 3 falla si:
 - una feature `large` en `spec_ready`, `ready` o `in_progress` no tiene su
   `spec.md`, o su spec pasa de 150 líneas con texto (también en `pending`,
   para que el spec_author lo vea antes de entregarlo);
+- la cabecera de un agente de `.claude/agents/` no se lee como YAML con
+  `name` y `description`, o el agente falta en la lista `Agent(...)` del
+  leader;
 - `progress/current.md` conserva una feature ya cerrada;
 - una feature de tu proyecto salió de `pending` con huecos en los docs, o con
   `lint.sh` sin configurar.
@@ -867,11 +890,11 @@ Todo lo suyo está separado de tu proyecto:
 | `lint.sh`, bloque «Ejemplo» | Las reglas mecánicas de sus docs, comprobadas con la biblioteca estándar |
 | `feature_list.json` | Sus features, marcadas con `"example": true` |
 
-Cada plantilla de `docs/` tiene su gemelo relleno:
+Cada plantilla tiene su gemelo relleno:
 
 | Plantilla | Ejemplo relleno | Qué rellenas |
 |---|---|---|
-| `docs/brief.md` | `docs/example/brief.md` | Visión, usuarios, qué sí hace, qué no y qué es sensible (te lo pregunta el leader) |
+| `AGENTS.md` › El producto | `docs/example/brief.md` | Qué es, quién lo usa, qué sí hace, qué no, qué es sensible y cómo se mide el éxito (te lo pregunta el leader) |
 | `docs/architecture.md` | `docs/example/architecture.md` | Principios, stack y dependencias, estructura de carpetas, flujo de datos y qué no hacer |
 | `docs/conventions.md` | `docs/example/conventions.md` | Estilo, nombres, estructura de archivo, tests y errores |
 | `docs/verification.md` | `docs/example/verification.md` | Niveles de test, recorrido manual, anti-patrones y trampas del entorno (la tabla de tamaños no se rellena) |
@@ -897,8 +920,10 @@ python3 -m src.cli list
 Antes de tu primera feature, el leader prepara el proyecto contigo, según
 [`docs/project-setup.md`](docs/project-setup.md):
 
-1. **Brief.** Te pregunta qué es el proyecto, para quién es, qué no debe
-   hacer todavía, qué es sensible y cómo sabrás que funciona. Esto no lo saca del código.
+1. **El producto.** Te pregunta qué es el proyecto, para quién es, qué no debe
+   hacer todavía, qué es sensible y cómo sabrás que funciona. Esto no lo saca
+   del código, y lo escribe en `AGENTS.md` › El producto, donde lo trae cada
+   agente sin leer un archivo más.
 2. **Arquitectura, convenciones y verificación.** Si ya tienes código, los
    redacta a partir de él, describiendo lo que hay, y tú los corriges. Si
    empiezas de cero, te pregunta y escribe solo lo que esté decidido.
@@ -945,7 +970,7 @@ deshacer la retirada si algo sale mal.
 | 7 | Adversary | Intenta romper el cambio con tests; lo que rompe se arregla | adversary, H1 |
 | 8 | Revisión (`large` o sensible) | Contra el spec o el plan y los docs, en tres rondas como máximo | reviewer |
 | 9 | Entrega | La copia hace commit y avisa al home, que te resume el resultado | `progress/current.md` de la copia |
-| 10 | ⏸ Lo pruebas y dices «aprobado» | Se cierra, se integra en `main` y se sube | `init.sh --close`, `docs/herdr.md` |
+| 10 | ⏸ Lo pruebas y dices «aprobado» | La copia prepara la integración y cierra; el home integra en `main` y sube | `init.sh --close`, `docs/herdr.md` |
 | — | Al final de cada turno | `init.sh --check` | hook de fin de turno |
 
 ### Tu papel
@@ -959,7 +984,7 @@ demás lo conduce el leader.
 
 ```
 .
-├── AGENTS.md              # Mapa y reglas comunes (lo cargan todos los agentes)
+├── AGENTS.md              # El producto, el mapa y las reglas comunes (lo cargan todos los agentes)
 ├── CLAUDE.md              # Se carga en cada sesión e importa AGENTS.md
 ├── feature_list.json      # La cola y las features cerradas, con su tamaño
 ├── init.sh                # Verificación: completa, rápida (--status, --check), reglas del flujo (--turn) y cierre (--close)
@@ -971,7 +996,6 @@ demás lo conduce el leader.
 │   ├── current.md         # Feature en construcción: estado, entrega y cambios pedidos
 │   └── pending.md         # Decisiones pendientes y deuda
 ├── docs/
-│   ├── brief.md           # Para qué existe el proyecto y qué no hace
 │   ├── architecture.md    # Qué es un buen trabajo
 │   ├── conventions.md     # Estilo, nombres y errores
 │   ├── verification.md    # Qué verificar según el tamaño
@@ -1013,6 +1037,9 @@ demás lo conduce el leader.
   spec, cuántos tests y cuánta verificación; ante la duda, el menor.
 - **El estado se calcula, no se recuerda**: `init.sh` manda sobre lo escrito,
   y el historial es git.
+- **El contexto no se arrastra**: lo de cada feature vive en disco, la copia
+  que la construyó prepara su integración y el home empieza limpio la
+  siguiente.
 - **Separación de poderes**: quien escribe algo no lo aprueba, y la última
   palabra es tuya.
 - **Todo cambio con lógica se intenta romper**: lo ataca otro agente, con

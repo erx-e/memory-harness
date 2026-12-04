@@ -1,8 +1,47 @@
-# AGENTS.md — Mapa y reglas comunes
+# AGENTS.md — Producto, mapa y reglas comunes
 
 > Lo carga `CLAUDE.md` en cada sesión y en cada subagente: no lo vuelvas a
 > leer. Lo que solo afecta a un rol está en su definición
 > (`.claude/agents/<rol>.md`).
+
+## El producto
+
+> Para qué existe el proyecto y cuáles son sus límites. Solo cambia cuando
+> cambia el rumbo o un límite, y no copia lo que vive en los documentos del
+> mapa. Si una feature contradice algo de aquí, se discute aquí antes de
+> acordarla.
+
+> **Plantilla.** La rellena el leader preguntándote, antes de tu primera
+> feature (`docs/project-setup.md`): el porqué y los límites no se deducen
+> del código. Al rellenarla se quita esta nota. Ejemplo relleno:
+> `docs/example/brief.md`.
+
+<Qué es el proyecto y qué problema resuelve, en dos o tres frases.>
+
+### Quién lo usa
+
+| Usuario | Momento | Qué necesita |
+|---|---|---|
+| <quién> | <en qué situación lo usa> | <qué espera conseguir> |
+
+### Qué SÍ hace
+
+- <Capacidad que el proyecto ofrece o va a ofrecer.>
+
+### Qué NO hace
+
+- **<Lo que queda fuera.>** <Por qué, y qué tendría que pasar para
+  reconsiderarlo.>
+
+### Qué es sensible
+
+Lo que toca dinero, datos personales, permisos o credenciales lo es siempre.
+Además: <lo propio del proyecto que pide la aprobación del plan y un reviewer>.
+
+### Cómo se mide el éxito
+
+<Qué resultado demuestra que el proyecto cumple su propósito. No cuentes
+actividad (features hechas); cuenta el efecto que buscas.>
 
 ## Mapa
 
@@ -13,7 +52,6 @@
 | `progress/pending.md` | Decisiones que esperan al humano (`Q<n>`) y deuda (`D<n>`) | El leader, cuando hace falta |
 | `specs/<name>/plan.md`, `specs/<name>/spec.md` | Lo acordado de una feature o una acción: sus decisiones, su plan y su diseño (`plan.md`) y, si es `large`, su spec (`spec.md`) | Quien construye, ataca o revisa esa feature |
 | `progress/impl_<name>.md`, `progress/adversary_<name>.md`, `progress/review_<name>.md` | Informes cortos del implementer (no en `small`), del adversary y del reviewer | El leader |
-| `docs/brief.md` | Para qué existe el proyecto y qué NO hace | Leader y spec_author |
 | `docs/architecture.md`, `docs/conventions.md` | Las reglas del código | Implementer, adversary, reviewer y spec_author |
 | `docs/verification.md` | Qué verificar según el tamaño del cambio, y las trampas del entorno | Implementer, adversary y reviewer |
 | `docs/lessons.md` | Trampas, callejones sin salida y decisiones que no se reabren | Todos, antes de «arreglar» algo que parece raro |
@@ -30,7 +68,7 @@
 - **El humano habla con el home y decide dos veces:** qué se construye, antes
   de empezar, y si el resultado vale, al final. Entre medias no se le
   pregunta nada. Solo lo sensible (dinero, datos personales, permisos o
-  credenciales, o lo que marque `docs/brief.md`) lleva además su aprobación
+  credenciales, o lo que marque «El producto») lleva además su aprobación
   del plan o del spec, y reviewer.
 - **Una feature en construcción a la vez** por carpeta, y nunca en el home si
   hay Herdr: cada una, en su copia (`docs/herdr.md`). Acordadas (`ready`)
@@ -56,7 +94,8 @@
 - **Cita las features como `F-<id>`** (`F-12`, o `F-12 (export_csv)`).
 - **Features de ejemplo.** Si tu feature lleva `"example": true`, lo suyo vive
   en la subcarpeta `example/` de cada área: sus docs son los de
-  `docs/example/`, su spec, `specs/example/<name>/spec.md`, y sus informes y
+  `docs/example/` (su producto, `docs/example/brief.md`, no «El producto» de
+  este archivo), su spec, `specs/example/<name>/spec.md`, y sus informes y
   pendientes, los de `progress/example/`. Solo `progress/current.md` es único.
   El ejemplo lo retira el leader de una vez, con la confirmación del humano
   (`docs/project-setup.md`).

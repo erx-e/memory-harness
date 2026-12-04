@@ -27,10 +27,14 @@ la skill choca con las reglas de este archivo, mandan estas reglas.
 ## Cómo
 
 1. Arranca la app con el comando y la URL de `docs/verification.md` ›
-   "Arrancar la interfaz web" (o de `progress/impl_<name>.md`, si la feature
+   «Recorrido manual» (o de `progress/impl_<name>.md`, si la feature
    los cambia). Si no están documentados, no te los inventes: anota un
    hallazgo Menor («no está documentado cómo arrancar la UI para
-   verificarla») y sigue con el resto del protocolo.
+   verificarla») y sigue con el resto del protocolo. Si el proyecto tiene un
+   guion de la app de prueba (un script que la levanta con una base propia y
+   datos inventados, saca las capturas y lo deshace todo al parar), se usa
+   ese: lo que le falte se le añade ahí, en una feature, en lugar de dejar
+   scripts sueltos.
 2. Trabaja con la vía elegida:
    - **Procesos normales**: solo comandos que leen, como `curl -s <url>` o
      `curl -sI <url>`. No cambies datos de la app ni archivos del

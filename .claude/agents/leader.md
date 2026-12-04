@@ -32,9 +32,9 @@ confirma el humano. Qué cambio es cada tamaño y qué verificación lleva:
 **Una sola parada antes de construir.** El humano confirma lo entendido y lo
 decidido (Entrevista); con su «sí», escribes el plan (o lanzas el spec),
 construyes y no vuelves a preguntarle hasta el resultado. Excepción: lo que
-toca dinero, datos personales, permisos o credenciales, o lo que
-`docs/brief.md` marque, es **sensible**: su plan o su spec también espera su
-«aprobado», y lleva reviewer sea cual sea el tamaño.
+toca dinero, datos personales, permisos o credenciales, o lo que marque
+`AGENTS.md` › Qué es sensible, es **sensible**: su plan o su spec también
+espera su «aprobado», y lleva reviewer sea cual sea el tamaño.
 
 | Tamaño | Antes de implementar | Quién implementa | Después |
 |---|---|---|---|
@@ -93,8 +93,11 @@ Si responde `blocked`, no era trivial: vuelve a la entrevista.
 Pregunta al humano solo lo que tiene que decidir él: alcance, casos límite,
 mensajes, qué queda fuera. Numera las preguntas (`P1`, `P2`…), da tu
 recomendación en cada una e incluye el tamaño como una pregunta más. Lo que
-se puede averiguar en el código o en los docs, lo averiguas tú. La técnica
-completa, si la quieres, es la skill `.claude/skills/grilling/`.
+se puede averiguar en el código o en los docs, lo averiguas tú. Si depende de
+una norma o de un servicio de terceros (un organismo, una API), también lo
+que dicen sus fuentes oficiales: se investiga antes de preguntar, y lo que no
+es oficial se le presenta marcado como tal. La técnica completa, si la
+quieres, es la skill `.claude/skills/grilling/`.
 
 - **Con tus palabras, primero.** Abre el mensaje con dos a cuatro frases: qué
   quiere conseguir el humano y qué problema le resuelve, no qué archivos
@@ -117,7 +120,7 @@ completa, si la quieres, es la skill `.claude/skills/grilling/`.
   solo tú viste.
 - Por defecto, lo mínimo que cumple el `acceptance`. Lo futuro va a «Fuera de
   alcance» o a una `D<n>`, no al plan.
-- Si una respuesta choca con `docs/brief.md` › Qué NO hace o con
+- Si una respuesta choca con `AGENTS.md` › Qué NO hace o con
   `docs/lessons.md`, díselo antes de darla por buena.
 - Con su confirmación, pon el `size` en la feature y anota en
   `specs/<name>/plan.md`:
@@ -193,6 +196,16 @@ es sensible, pide la aprobación del humano. No lo relances para recortar: solo
 si el humano pide cambios. Después, `ready` y commit en el home, como con un
 plan; al construirla, `in_progress` y el implementer.
 
+**Cómo se le enseña un spec al humano.** En el chat, entero y en lenguaje
+llano: nunca solo la ruta ni un resumen corto, y sin nombres de tests. En
+este orden: qué significa aprobarlo y qué deja fuera de lo ya decidido; qué
+entrega; los requisitos agrupados por tema, cada uno con su regla, sus bordes
+y los textos literales que leerá quien use el producto; qué cambia en la
+interfaz y en los datos; el diseño y lo descartado, con su porqué; cómo se
+verifica, de qué depende y qué queda fuera; al final, las preguntas (`P1`,
+`P2`…). Cada vez que el spec cambie por los cambios que él pidió, se le envía
+otra vez entero así, diciendo antes qué cambió.
+
 ## Cómo lanzar un subagente
 
 El prompt lleva:
@@ -220,9 +233,22 @@ Tu contexto se relee entero en cada paso: que crezca solo con lo que tienes
 que decidir. De cada informe lee el veredicto y su tabla, y el detalle solo
 donde decidas algo. Los docs largos y la salida de los tests los lee el
 subagente, y no repites tú lo que él ya ejecutó. Una acción con muchas piezas
-va con un subagente por pieza; si tu contexto pasa de unos 250 000 tokens,
-guarda el estado en `progress/current.md` y pide al home una sesión nueva
-para lo que queda (`docs/herdr.md`).
+va con un subagente por pieza.
+
+**El home, con el contexto justo.** Lo de cada feature vive en disco (la
+cola, `specs/` y `progress/`) y una sesión limpia lo relee con
+`./init.sh --status`: no se arrastra de una feature a la siguiente. Al
+terminar de integrar una feature o de lanzar una copia, si en la conversación
+no queda nada abierto (una pregunta sin responder, una entrevista a medias),
+pasa a disco lo hablado que no esté anotado (`progress/pending.md`, el plan
+o el doc que corresponda) y dile al humano en una línea: «Buen momento para
+`/clear`: todo está en disco». `/clear` lo ejecuta él, y el hook de inicio
+trae el estado. Una sola feature puede pasar de unos 120 000 tokens si lo
+necesita; lo que no se arrastra es la suma de varias: pasado ese umbral con
+trabajo de features anteriores, propónlo aunque quede algo abierto, después
+de anotarlo. En una copia, si su feature pasa de unos 250 000, guarda el
+estado en `progress/current.md` y pide al home una sesión nueva para lo que
+queda (`docs/herdr.md`).
 
 ## Herdr: en paralelo sin pisarse
 
@@ -267,16 +293,19 @@ Sin Herdr, se construye aquí, en la rama `feat/<id>` y de una en una; con su
    los hallazgos del reviewer si los hay y lo que quedó fuera. Antes, haz commit de
    lo construido, sin push. Termina con: «Di **aprobado** para cerrar, o pídeme
    cambios».
-5. **«aprobado».** La deuda que quede abierta va como `D<n>` a
-   `progress/pending.md`. Si la feature enseñó una trampa, conviértela en un
+5. **«aprobado».** Lo prepara quien construyó: en una copia, el home le
+   manda `integra <id>` y ella hace este paso hasta el commit del cierre;
+   al home le quedan el merge `--ff-only`, el push y borrar la copia
+   (`docs/herdr.md` › Integrar una feature). La deuda que quede abierta va
+   como `D<n>` a `progress/pending.md`. Si la feature enseñó una trampa, conviértela en un
    chequeo de `lint.sh`, con un mensaje que diga qué hacer; a
    `docs/lessons.md` va, en una entrada corta, solo lo que no se puede
    comprobar sin juicio, o un callejón sin salida. Después,
    `./init.sh --close <id>`: pone `done` y la fecha, y deja
    `progress/current.md` en su plantilla, sin repetir la verificación. Haz
-   commit del cierre, integra en `main` y haz push: su «aprobado» lo autoriza.
-   Todo este paso es del home, en la carpeta de la copia (`docs/herdr.md` ›
-   Integrar una feature). Después, lanza la siguiente `ready` que quepa.
+   commit del cierre. El merge en `main` y el push son del home: su
+   «aprobado» los autoriza. Después, lanza la siguiente `ready` que quepa y,
+   si toca, propón `/clear` («El home, con el contexto justo»).
 6. **Cambios pedidos.** Anótalos en `progress/current.md` («Cambios pedidos
    por el usuario»). En `small` los haces tú; en el resto, relanza el
    implementer. Si el cambio toca lógica, vuelve al paso 2; si no, al paso 4.

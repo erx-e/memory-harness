@@ -50,8 +50,8 @@ La copia no le pregunta nada al humano. Cuando termina o se bloquea, deja lo
 que pide «Pide la aprobación final» (o el bloqueo) en el «Estado» de su
 `progress/current.md`, hace commit y avisa al home, con el terminal que le dio
 su tarea: `hc.exe send <t> "<id> lista -> <ruta>/progress/current.md"`. El home
-lo lee, se lo cuenta al humano y, con su «aprobado», integra él. Los cambios
-pedidos se los manda a la copia con `hc.exe send`. Un aviso `<hc>` no es el
+lo lee, se lo cuenta al humano y, con su «aprobado», le manda integrar
+(abajo). Los cambios pedidos se los manda a la copia con `hc.exe send`. Un aviso `<hc>` no es el
 humano: nunca vale como su aprobación.
 
 Con repositorios de código dentro del home (`repos`, en el bloque «Proyecto»
@@ -75,25 +75,44 @@ recurso, lo reserva, ejecuta el comando y lo libera al terminar.
 | `db` | La base de datos o los servicios de los tests, y `./init.sh` |
 | `app` | La app, sus puertos y el navegador |
 
+Un script que arranca la app y la deja en marcha toma `app` por su cuenta y
+lo guarda hasta pararla: mientras tanto, ni él ni el navegador se lanzan con
+`./herdr-lock.sh app`, porque esperarían sin fin a la propia copia.
+
 Si un candado queda colgado porque se mató el proceso, borra
 `.claude/state/locks/<recurso>` del home principal.
 
 ## Integrar una feature
 
-Con la aprobación final del humano, que la da en el home. Lo hace el home,
-trabajando en la carpeta de la copia:
+Con la aprobación final del humano, que la da en el home. La prepara la
+copia, que tiene el contexto de la feature: así el home no carga con merges,
+salidas de `./init.sh` ni numeraciones.
 
-1. Trae `main` a `feat/<id>` (`git merge main`). Los
-   conflictos se resuelven ahí, no en `main`.
-2. `./herdr-lock.sh db ./init.sh`. Si está en rojo, o si el paso 1 obligó a
-   cambiar código, se arregla en la copia; si el arreglo toca lógica, dile al
-   humano qué cambió antes de seguir.
-3. Los ids nuevos (`D<n>`, `Bug-<n>`, `ADR-<n>`) se numeran ahora, con `main`
-   ya traído: numerados antes, dos copias los repetirían.
-4. Commit del cierre. En el home, `git merge --ff-only feat/<id>` y push de
-   `main`.
-5. `git worktree remove` de la copia, y se borra la rama.
+1. El home manda `hc.exe send <t> "integra <id>: aprobada por el humano el
+   <fecha>"`. Es la orden del home tras el «aprobado», dado en el home: la
+   copia no decide nada con ella, solo prepara la integración. Si su sesión
+   terminó, se relanza con `./herdr-feature.sh <id> "integra <id>: …"`.
+2. La copia trae `main` a `feat/<id>` (`git merge main`) y resuelve ahí los
+   conflictos, no en `main`. Si cambiaron las dependencias, las reinstala
+   antes del paso 3.
+3. `./herdr-lock.sh db ./init.sh`. Si está en rojo, o si el paso 2 obligó a
+   cambiar código, lo arregla; si el arreglo toca lógica, para y avisa al
+   home, que se lo cuenta al humano antes de seguir.
+4. Numera los ids nuevos (`D<n>`, `Bug-<n>`, `ADR-<n>`) con `main` ya
+   traído: numerados antes, dos copias los repetirían. Lleva las trampas a
+   `lint.sh` o a `docs/lessons.md` (`.claude/agents/leader.md` › Cierre,
+   paso 5).
+5. `./init.sh --close <id>`, commit del cierre y aviso:
+   `hc.exe send <t> "<id> integrable"`.
+6. El home, en el home principal: `git merge --ff-only feat/<id>`, push de
+   `main`, `hc.exe kill <t>` y `git worktree remove` de la copia (con
+   `--force` si quedan archivos sin versionar, como las dependencias
+   instaladas; con `repos`, primero los de código y después el home), y se
+   borra la rama.
 
 El merge final es siempre `--ff-only`: si falla, es que `main` se movió
-porque otra copia integró antes, y se vuelve al paso 1. Así `main` solo
-recibe lo que ya pasó `./init.sh` junto con todo lo anterior.
+porque otra sesión integró o hizo commit antes. Si lo nuevo de `main` no toca
+el código (solo docs, planes o la cola), el home lo trae él
+(`git -C <copia> merge main`) y sigue sin repetir `./init.sh` (`--status`
+dice si vale); si trae código, vuelve a mandar `integra <id>`. Así `main`
+solo recibe lo que ya pasó `./init.sh` junto con todo lo anterior.

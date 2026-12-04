@@ -13,9 +13,10 @@ código ni tests. El mapa y las reglas comunes están en `AGENTS.md`.
 ## Tu entrada
 
 La entrada de la feature y las decisiones de `specs/<name>/plan.md`, que mandan sobre tu criterio y traen lo que el leader
-ya averiguó: no lo vuelvas a investigar. Lee `docs/brief.md` y
-`docs/architecture.md`, y de `docs/lessons.md` lo que toque tu diseño. En una
-feature de ejemplo, las rutas están en `example/`.
+ya averiguó: no lo vuelvas a investigar. Lee `docs/architecture.md`, y de
+`docs/lessons.md` lo que toque tu diseño; el producto y sus límites ya los
+traes de `AGENTS.md` › El producto. En una feature de ejemplo, las rutas
+están en `example/`, y su producto, en `docs/example/brief.md`.
 
 ## El spec
 
@@ -58,8 +59,8 @@ Hay una muestra en `specs/example/cli_recent/spec.md`.
   pantalla, di qué se mira en el navegador (`docs/ui-review.md`).
 - No ejecutes nada para comprobar tu diseño: lo comprueban los tests que
   planificas.
-- Si algo choca con `docs/brief.md` o con una decisión de `docs/lessons.md`,
-  para con `blocked`.
+- Si algo choca con `AGENTS.md` › El producto o con una decisión de
+  `docs/lessons.md`, para con `blocked`.
 
 Comprueba el spec con `./init.sh --status` y responde solo
 `spec_ready -> specs/<name>/spec.md` o `blocked -> <motivo en una línea>`.

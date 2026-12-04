@@ -13,8 +13,9 @@ archivos tienen que estar rellenos antes. `./init.sh` avisa si hay features
 reales con huecos y **falla** si una pasa de `pending` con ellos. La marca
 `SIN_CONFIGURAR` de `lint.sh` cuenta como un hueco más (paso 3).
 
-1. **`docs/brief.md`**: se rellena preguntando, no deduciendo. El porqué y
-   los límites no están en el código. Pregunta al humano lo mínimo: qué es
+1. **`AGENTS.md` › El producto** (el brief: vive ahí para que lo traiga
+   cada agente sin leer un archivo más): se rellena preguntando, no
+   deduciendo. El porqué y los límites no están en el código. Pregunta al humano lo mínimo: qué es
    el proyecto y qué problema resuelve, quién lo usa y qué necesita, qué no
    debe hacer todavía, qué es sensible (lo que además pide su aprobación del
    plan) y cómo sabrá que funciona. Escribe sus respuestas sin
@@ -108,8 +109,9 @@ que ya existe.
      y pregunta al humano por él. `src/__init__.py` y `tests/__init__.py`,
      solo si su carpeta se queda sin otro código.
    - De `docs/example/`: `lessons.md` siempre, y cada uno de los demás
-     **solo si su gemelo ya está relleno** (sin huecos `<...>`): `brief.md`,
-     `architecture.md`, `conventions.md` y `verification.md`. Los que sigan
+     **solo si su gemelo ya está relleno** (sin huecos `<...>`): `brief.md`
+     (su gemelo es `AGENTS.md` › El producto), `architecture.md`,
+     `conventions.md` y `verification.md`. Los que sigan
      sin rellenar conservan su ejemplo y se lo dices al humano.
    - De `lint.sh`, el bloque «Ejemplo» y su llamada.
 2. **Pide confirmación al humano** con esa lista. Si el proyecto no está en
@@ -122,7 +124,9 @@ que ya existe.
       bloque «Ejemplo» de `lint.sh`.
    c. Quita lo que apuntaba al ejemplo: en `AGENTS.md`, la regla «Features
       de ejemplo» y la fila de las carpetas `example/` del mapa; en
-      `.claude/agents/spec_author.md`, la línea de la muestra; y las líneas
+      `.claude/agents/spec_author.md`, la línea de la muestra; en las
+      definiciones del implementer, el adversary, el reviewer y el
+      spec_author, la frase «En una feature de ejemplo…»; y las líneas
       «Muestra rellena» de `docs/lessons.md` y «Entradas rellenas de
       muestra» de `progress/pending.md`. Si en `docs/example/` queda algún
       archivo porque su gemelo sigue sin rellenar, se conserva solo como

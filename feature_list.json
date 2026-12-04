@@ -6,6 +6,7 @@
     "valid_status": [
       "pending",
       "spec_ready",
+      "ready",
       "in_progress",
       "done",
       "blocked"

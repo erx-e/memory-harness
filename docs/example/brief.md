@@ -2,7 +2,7 @@
 
 > **Ejemplo.** Brief del proyecto de muestra (CLI de notas en Python). Marca los límites solo de
 > las features con `"example": true`; las del proyecto real se rigen por
-> `docs/brief.md`.
+> `AGENTS.md` › El producto.
 
 ## Visión
 
