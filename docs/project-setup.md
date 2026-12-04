@@ -47,6 +47,12 @@ reales con huecos y **falla** si una pasa de `pending` con ellos. La marca
      anti-patrones de `docs/verification.md`, la línea «Cuántos» y la de las
      propiedades en las convenciones, el tercer principio) se dejan como
      están: rigen en todos los proyectos.
+   - `docs/conventions.md` › Interfaz web: si el proyecto no tiene interfaz
+     web, borra la sección; las skills de diseño que nombra su tabla se
+     pueden borrar también de `.claude/skills/`, con la confirmación del
+     humano. Si la tiene, rellena sus huecos y deja la regla del diseño, su
+     tabla y lo que sigue como están. En «Commits y pull requests», lo que el
+     humano diga; si ya hay historial, descríbelo a partir de `git log`.
    - Al rellenar un archivo, quita su nota «Plantilla» y el texto que solo
      explica cómo rellenarlo. Los agentes leen estos archivos en cada
      feature: lo que no es una regla del proyecto solo gasta contexto.

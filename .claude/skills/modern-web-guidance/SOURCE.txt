@@ -1,0 +1,9 @@
+Origen: https://github.com/GoogleChrome/modern-web-guidance (versión v1.0.1, commit 64a6d70, del 2026-11-16), skills/modern-web-guidance
+Licencia: Apache 2.0, ver LICENSE (copiada de la raíz del repositorio)
+Instalada: 2026-11-22, sin modificaciones. Solo esta skill: no se instaló chrome-extensions, del mismo repositorio.
+Uso: docs/conventions.md › Interfaz web. Su SKILL.md manda buscar con `npx -y modern-web-guidance@latest`; aquí las guías
+se leen de guides/ (el id de una guía es su nombre de archivo).
+Revisada al instalar: la carpeta solo trae markdown (SKILL.md y 210 guías). La CLI no está en el repositorio: es el
+paquete de npm (17 MB), que su SKILL.md baja sin versión fija y que envía telemetría a Google (play.googleapis.com/log)
+salvo con DISABLE_TELEMETRY=1. No se usa sin que el humano lo apruebe.
+Actualizar: volver a copiar la carpeta de una versión publicada.

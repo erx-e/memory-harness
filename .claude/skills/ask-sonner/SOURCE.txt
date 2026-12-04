@@ -1,0 +1,8 @@
+Origen: https://github.com/emilkowalski/skills (commit f2a50de, del 2026-12-02), skills/ask-sonner
+Licencia: MIT, ver LICENSE (copiada de la raíz del repositorio)
+Instalada: 2026-12-03, sin modificaciones, a petición del humano. Del repositorio entraron 18 de sus 21 skills; no
+animate-expo ni write-swift (React Native y Swift, fuera de la web) ni prototype (variantes con un selector dentro
+de la app, y su nombre taparía la skill personal `prototype` del humano).
+Uso: docs/conventions.md › Interfaz web.
+Revisada al instalar: solo markdown.
+Actualizar: volver a copiar la carpeta de un commit concreto, revisando qué cambió.

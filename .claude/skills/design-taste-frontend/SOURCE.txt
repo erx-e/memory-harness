@@ -1,0 +1,16 @@
+Origen: https://github.com/Leonxlnx/taste-skill (commit f6b7657, del 2026-11-07; tasteskill 2.5.1), skills/taste-skill
+Licencia: MIT, ver LICENSE (copiada de la raíz del repositorio; Copyright (c) 2026 Leonxlnx)
+Instalada: 2026-11-22, sin modificaciones. La carpeta lleva el nombre de la skill (design-taste-frontend) y no el del
+repositorio: es donde su hook busca scripts/gate.mjs.
+Uso: docs/conventions.md › Interfaz web. Donde su SKILL.md escribe <skill>, aquí es .claude/skills/design-taste-frontend,
+desde la raíz del home.
+Revisada al instalar: sus scripts son de Node 22 o superior, sin paquetes, y no instalan nada. consistency.mjs,
+assets/layout/check.mjs, shoot.mjs, perf.mjs y gate.mjs lanzan un Chrome sin cabeza (CHROME_PATH; en WSL, el Chromium de
+Playwright) y sirven la página en 127.0.0.1; cargan una URL o un archivo, sin iniciar sesión. Hosts que nombran sus
+scripts: fonts.googleapis.com, fonts.gstatic.com, cdn.jsdelivr.net, github.com, commons.wikimedia.org,
+upload.wikimedia.org y picsum.photos (tipografías, iconos y fotografías); ninguno es de telemetría. Un build se arma con
+gate.mjs --start o con un reparto de start.mjs, y guarda su estado en una carpeta .taste-skill/ del proyecto. Su SKILL.md
+declara un hook Stop (gate.mjs --hook claude, hasta 600 s), que vale cuando la skill se invoca como tal, no al leerla como
+un doc: sin build armado deja terminar el turno; con uno armado repite las comprobaciones en el navegador y puede frenar
+el final del turno hasta tres rondas, además del hook del arnés. Las listas de copy-lint.mjs son de inglés.
+Actualizar: volver a copiar la carpeta de una versión publicada.

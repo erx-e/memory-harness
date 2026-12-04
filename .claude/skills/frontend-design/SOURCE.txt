@@ -1,0 +1,4 @@
+Origen: https://github.com/anthropics/skills (commit e4bb5d9; la skill no cambia desde 41bbe19, del 2026-09-03), skills/frontend-design
+Licencia: Apache 2.0, ver LICENSE.txt
+Instalada: 2026-11-21, sin modificaciones.
+Uso: docs/conventions.md › Interfaz web.

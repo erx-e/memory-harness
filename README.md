@@ -264,10 +264,22 @@ el agente da «Agent type not found».
 
 Ningún agente tiene la herramienta `Skill`, y es una decisión. Las skills del
 proyecto se leen con `Read` desde su ruta cuando hacen falta: `grilling`, si
-el leader quiere la técnica completa de la entrevista, y `playwright-cli` y
-`chrome-devtools-cli` en una revisión de UI que el spec justifique
-([`docs/ui-review.md`](docs/ui-review.md)). Si una skill choca con las reglas
-del arnés, mandan las reglas.
+el leader quiere la técnica completa de la entrevista; `playwright-cli` y
+`chrome-devtools-cli`, en una revisión de UI
+([`docs/ui-review.md`](docs/ui-review.md)); y las de diseño web, al planear,
+construir o revisar una pantalla. Si una skill choca con las reglas del
+arnés, mandan las reglas.
+
+**Skills de diseño web.** La plantilla trae 23, y cada grupo manda en lo
+suyo: taste-skill (`design-taste-frontend`) e Impeccable, en la dirección de
+arte, la composición y el texto; las 18 de Emil Kowalski, en el movimiento,
+la interacción, el tacto en el teléfono, los saltos de la disposición y los
+peores datos; y, de apoyo, `frontend-design`, `ui-ux-pro-max` y
+`modern-web-guidance`. Qué skill se lee para qué, y lo que no se usa sin tu
+aprobación (un binario que se descarga, una CLI con telemetría, una librería
+nueva), está en [`docs/conventions.md`](docs/conventions.md) › Interfaz web.
+Si tu proyecto no tiene interfaz web, esa sección se borra al prepararlo, y
+las skills pueden borrarse con ella.
 
 - **Con la herramienta, cada agente vería también tus skills personales**
   (`~/.claude/skills/`) y podría invocarlas cuando su descripción le pareciera
@@ -281,8 +293,9 @@ del arnés, mandan las reglas.
   skills por su nombre, y la plantilla no sabe cuáles tendrá cada usuario.
 
 Para añadir una skill, ponla en `.claude/skills/<nombre>/` (con `LICENSE` y
-`SOURCE.txt` si es de terceros) y añade a la definición del agente que la use
-una línea que diga cuándo la lee. Sin esa línea, ningún agente la usa.
+`SOURCE.txt` si es de terceros) y añade a la definición del agente que la use,
+o a un doc que ese agente ya lee, una línea que diga cuándo la lee. Sin esa
+línea, ningún agente la usa.
 
 ### Dónde deja su rastro cada uno
 
@@ -675,7 +688,7 @@ todos los agentes traen cargada, y cuatro archivos: `docs/architecture.md`,
 | Archivo | Qué fija |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | Principios (los tres primeros son obligatorios: qué capa puede importar a cuál, dónde se valida lo que entra de fuera, y construir solo lo que pide el plan o el spec), stack, carpetas con una tabla de «dónde va cada cosa nueva», flujo de datos y qué no hacer |
-| [`docs/conventions.md`](docs/conventions.md) | Estilo y formateador, nombres, estructura de cada archivo, tests (cuántos, cómo se nombran y cómo se escribe una propiedad), errores y comentarios |
+| [`docs/conventions.md`](docs/conventions.md) | Estilo y formateador, nombres, estructura de cada archivo, tests (cuántos, cómo se nombran y cómo se escribe una propiedad), errores, la interfaz web con sus skills de diseño (si la hay), commits y pull requests, y comentarios |
 | [`docs/verification.md`](docs/verification.md) | Qué se verifica según el tamaño (igual en todos los proyectos), los niveles de test con sus comandos, el recorrido manual (excepcional), prácticas que no cuentan como verificación y trampas del entorno con el error literal |
 
 La frase clave está en `architecture.md`: **«Si no está aquí, no es un
@@ -896,7 +909,7 @@ Cada plantilla tiene su gemelo relleno:
 |---|---|---|
 | `AGENTS.md` › El producto | `docs/example/brief.md` | Qué es, quién lo usa, qué sí hace, qué no, qué es sensible y cómo se mide el éxito (te lo pregunta el leader) |
 | `docs/architecture.md` | `docs/example/architecture.md` | Principios, stack y dependencias, estructura de carpetas, flujo de datos y qué no hacer |
-| `docs/conventions.md` | `docs/example/conventions.md` | Estilo, nombres, estructura de archivo, tests y errores |
+| `docs/conventions.md` | `docs/example/conventions.md` | Estilo, nombres, estructura de archivo, tests, errores, commits y, si tu proyecto tiene pantallas, la interfaz web (el ejemplo, un CLI, no la lleva) |
 | `docs/verification.md` | `docs/example/verification.md` | Niveles de test, recorrido manual, anti-patrones y trampas del entorno (la tabla de tamaños no se rellena) |
 | `docs/lessons.md` | `docs/example/lessons.md` | Trampas, callejones sin salida y decisiones (lo escribe el leader) |
 
@@ -926,7 +939,9 @@ Antes de tu primera feature, el leader prepara el proyecto contigo, según
    agente sin leer un archivo más.
 2. **Arquitectura, convenciones y verificación.** Si ya tienes código, los
    redacta a partir de él, describiendo lo que hay, y tú los corriges. Si
-   empiezas de cero, te pregunta y escribe solo lo que esté decidido.
+   empiezas de cero, te pregunta y escribe solo lo que esté decidido. Si tu
+   proyecto no tiene interfaz web, quita esa sección de las convenciones y,
+   si quieres, las skills de diseño.
 3. **Comandos de tu stack.** Si no usas Python, hay que cambiar el comando de
    tests en `init.sh` (sección 4) y los permisos de `.claude/settings.json`;
    si tu código no está en `src/` y `tests/`, también las carpetas que vigila
@@ -1010,7 +1025,7 @@ demás lo conduce el leader.
 │   ├── boundary-discipline/ # Original del principio de fronteras (no es una skill)
 │   ├── encode-lessons/    # Original del principio de codificar lecciones (no es una skill)
 │   ├── interrogate/       # Originales en que se basa el adversary (no son skills)
-│   ├── skills/            # grilling, grill-me, in-your-own-words, playwright-cli, chrome-devtools-cli
+│   ├── skills/            # grilling, grill-me, in-your-own-words, playwright-cli, chrome-devtools-cli y las 23 de diseño web
 │   └── yagni/             # Originales del principio YAGNI (no son skills)
 ├── src/                   # Código de la aplicación (al principio, el del ejemplo)
 ├── tests/                 # Tests automáticos (al principio, los del ejemplo)
@@ -1087,6 +1102,25 @@ demás lo conduce el leader.
   Los originales están en `.claude/interrogate/`.
 - La skill `in-your-own-words` y el paso «Con tus palabras, primero» de
   `.claude/agents/leader.md` vienen de pstack (MIT, Lauren Tan).
+- Las 18 skills de movimiento e interacción (`emil-design-eng`, `animate`,
+  `choreograph`, `gestures`, `mobile-native`, `break-ui`, `fix-layout-shift`,
+  `pick-ui-library`, `review-animations` y las demás) vienen de
+  [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT, Emil
+  Kowalski).
+- La skill `design-taste-frontend` es taste-skill, de
+  [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) (MIT,
+  Leonxlnx).
+- La skill `impeccable` viene de
+  [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0;
+  sus avisos de terceros, en su `NOTICE.md`).
+- La skill `frontend-design` viene de
+  [anthropics/skills](https://github.com/anthropics/skills) (Apache 2.0).
+- La skill `ui-ux-pro-max` viene de
+  [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
+  (MIT, Next Level Builder).
+- La skill `modern-web-guidance` viene de
+  [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)
+  (Apache 2.0).
 
 Las carpetas de estos componentes incluyen su licencia y un `SOURCE.txt` con
 su origen. El resto del repositorio se distribuye bajo la licencia

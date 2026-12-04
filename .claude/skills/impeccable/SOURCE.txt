@@ -1,0 +1,10 @@
+Origen: https://github.com/pbakaus/impeccable (commit b49177d, del 2026-11-18; skill 4.10.0, motor 0.1.27), .claude/skills/impeccable
+Licencia: Apache 2.0, ver LICENSE y NOTICE.md (copiados de la raíz del repositorio)
+Instalada: 2026-11-21, sin modificaciones. Solo la skill: no se instalaron su hook de detección, sus subagentes ni su CLI
+de npm (lo que haría `npx impeccable install`).
+Uso: docs/conventions.md › Interfaz web.
+Revisada al instalar: `scripts/impeccable` descarga la primera vez un binario (el motor) de las releases de GitHub del
+proyecto a ~/.impeccable/bin/, y lo verifica contra `scripts/engine-checksums.txt`. Según su README, el modo `live`
+puede lanzar otro agente con los permisos desactivados, salvo con IMPECCABLE_LIVE_COPY_AGENT=chat u off. Ninguno de
+los dos se usa sin que el humano lo apruebe.
+Actualizar: volver a copiar la carpeta; el proyecto cambia a menudo.

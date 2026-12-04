@@ -74,6 +74,12 @@ class NoteNotFound(NoteError):
 El CLI captura excepciones del dominio, imprime mensaje a `stderr` y sale
 con código 1. Nunca propaga stack traces al usuario.
 
+## Commits y pull requests
+
+Cuándo se hace commit y cuándo push: `AGENTS.md` › Reglas comunes › Git. El
+mensaje va en español, en imperativo y conciso, con un solo cambio por commit
+(`añadir el comando recent con --limit`). El ejemplo no usa pull requests.
+
 ## Comentarios
 
 Por defecto **no** se escriben. Solo se permiten cuando explican un *por qué*

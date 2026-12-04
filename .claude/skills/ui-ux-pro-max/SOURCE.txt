@@ -1,0 +1,8 @@
+Origen: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill (versión v2.15.0, commit a38d04c), .claude/skills/ui-ux-pro-max
+Licencia: MIT, ver LICENSE (copiada de la raíz del repositorio)
+Instalada: 2026-11-21, sin modificaciones.
+Uso: docs/conventions.md › Interfaz web. Su SKILL.md llama al script con la ruta de la instalación como plugin
+(${CLAUDE_PLUGIN_ROOT}/…); aquí es `python3 .claude/skills/ui-ux-pro-max/scripts/search.py`, desde la raíz del home.
+Revisada al instalar: sus scripts solo usan la biblioteca estándar de Python y no acceden a la red; solo escriben con
+`--persist` (una carpeta design-system/).
+Actualizar: volver a copiar la carpeta de una versión publicada.
