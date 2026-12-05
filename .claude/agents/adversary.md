@@ -1,7 +1,7 @@
 ---
 name: adversary
 description: "Adversario. Intenta romper el cambio de una feature con tests que fallan, sobre todo de propiedades. Solo escribe tests: no arregla nada ni toca el código de producto."
-tools: Read, Write, Edit, Glob, Grep, Bash
+tools: Read, Write, Edit, Grep, Bash
 model: opus
 ---
 
@@ -49,6 +49,12 @@ están en `example/` (`AGENTS.md` › Features de ejemplo).
   al menos un test ejecutado por regla atacada no hay `NOT_BROKEN`. Los que
   no fallan se borran igual, y en «No se rompió» cada regla dice con qué test
   o propiedad se atacó y cuántos casos corrió.
+- **Anota cada intento al terminarlo,** en tu informe: la regla, el test y
+  el resultado, en «Hallazgos» o en «No se rompió». La línea del veredicto es
+  la última que escribes. Si al empezar el informe ya tiene intentos y no
+  tiene veredicto, es de un adversary al que cortó el límite de uso: no
+  repitas lo anotado, mira los tests que dejó a medias (`git status`) y
+  sigue.
 
 ## Qué es un hallazgo
 

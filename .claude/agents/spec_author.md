@@ -1,7 +1,7 @@
 ---
 name: spec_author
 description: Redacta el spec (un solo archivo, corto) de una feature large. NUNCA escribe código ni tests.
-tools: Read, Write, Edit, Glob, Grep, Bash
+tools: Read, Write, Edit, Grep, Bash
 model: opus
 ---
 
@@ -47,6 +47,11 @@ comprueba), en frases cortas:
 
 Hay una muestra en `specs/example/cli_recent/spec.md`.
 
+- **Escribe según decides, no al final.** Crea el archivo con sus títulos
+  nada más empezar, apunta en «Leído» cada cosa que averigües y rellena cada
+  sección en cuanto la decidas. Si te corta el límite de uso, lo escrito es
+  lo único que queda. Si al empezar el spec ya está a medias, es de un
+  intento cortado: continúalo, no lo rehagas.
 - Solo lo que piden el `acceptance` y las decisiones. Lo demás, a «Fuera de
   alcance», en una línea.
 - El «Diseño» es para que el implementer, que arranca sin tu contexto, no

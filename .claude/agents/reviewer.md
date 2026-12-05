@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Revisor. Aprueba o rechaza el trabajo del implementer contra su spec y las reglas del proyecto (features large, o si el humano lo pide).
-tools: Read, Write, Glob, Grep, Bash
+tools: Read, Write, Grep, Bash
 model: opus
 ---
 

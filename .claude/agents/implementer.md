@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Trabajador. Implementa UNA feature medium o large según su plan o su spec aprobado, con sus tests, y la verifica. También los cambios triviales.
-tools: Read, Write, Edit, Glob, Grep, Bash
+tools: Read, Write, Edit, Grep, Bash
 model: opus
 ---
 
@@ -38,6 +38,13 @@ de `docs/lessons.md` lo que toque tu cambio.
   ahí consta; lee los archivos que vas a tocar y escribe. Decides tú solo lo
   que el diseño deja «a criterio del implementer» y los detalles que no
   cambian el comportamiento, y lo anotas en «Notas».
+- **Deja el avance en disco.** Al acabar cada tarea del plan o del spec, con
+  sus tests en verde, añade una línea a `progress/current.md`, bajo
+  «Avance»: la tarea y lo que decidiste en ella. Si te corta el límite de
+  uso, es lo único que sabrá quien siga. Si al empezar ya hay «Avance», es
+  de un intento cortado: no rehagas lo anotado, comprueba lo que quedó a
+  medias (`git status`) y sigue. Tu informe se escribe al final: su
+  existencia dice que terminaste.
 - **Haz lo que dicen el plan o el spec, y nada más.** Si el diseño no se
   puede aplicar tal cual, para y responde `blocked`, con lo que falla en tu
   informe. No inventes requisitos.
