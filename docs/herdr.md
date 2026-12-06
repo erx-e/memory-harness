@@ -1,118 +1,54 @@
-# Herdr: agentes en paralelo sin pisarse
+# Copias: agentes en paralelo sin pisarse
 
-Cada feature o acción trabaja en su propia copia del repositorio (un worktree
-de git), en la rama `feat/<id>`. Dentro de una copia, los subagentes van de uno
-en uno. Lo que no se puede copiar (una base de datos de tests, un puerto, el navegador)
-se reserva con un candado.
+Lo que se construye (una feature, un cambio trivial o una investigación) va en
+su propia copia: un worktree del home y de cada repositorio de código en la
+rama `feat/<id>`, en `../<carpeta del home>_worktrees/<id>`, con su propia
+sesión de Claude en Herdr (en WSL, `hc.exe` y `herdr-app.exe`). En el home se
+acuerda; en la copia se construye. Cómo se lanza, se construye y se integra lo
+dicen las skills `lanzar`, `construir` e `integrar`; aquí, solo lo que hay
+que saber de las copias.
 
-## Varias features a la vez (sesión principal, en el home)
+## `./herdr-feature.sh`
 
-El home es la sesión de diseño, la única con la que habla el humano; cada
-copia, una sesión de construcción (`.claude/agents/leader.md` › Diseñar y
-construir). Se lanza una feature `ready` o una acción acordada, sin pedir
-permiso: el acuerdo está en su plan o su spec, y la
-copia no vuelve a preguntar.
+- `./herdr-feature.sh <id> "<tarea>"`: crea la copia (la del home sale de la
+  rama actual del home, normalmente `main`; la del código, de `main`). Una
+  carpeta de `CODE_DIRS` con su propio `.git` lleva su worktree; una sin
+  `.git` viaja con la copia del home. Copia la config local que no se
+  versiona (`local_files`), instala lo que diga `setup`, enseña la cuota y
+  abre la sesión `copia-<id>` con `claude --permission-mode auto
+  --strict-mcp-config` y Code Mode. Se niega si lo que la copia necesita del
+  home no está en un commit, si ya hay dos copias o si una feature sensible
+  no tiene en su plan «Aprobado por el humano: AAAA-MM-DD» (control (e)).
+- `--cerrar <id>`: cierra la sesión de la copia. Se niega si a su
+  `progress/current.md` le falta «## Para quien siga», si queda algo sin
+  commit o si cambió código sin `./init.sh` en verde (control (d)). Si la rama
+  ya está integrada en `main` en todos los repos, borra además la copia y sus
+  ramas.
+- `--pasos <id>`: pasos y tokens releídos de cada sesión y subagente de la
+  copia, en `progress/pasos.md` (también al cerrar).
 
-1. La copia sale de `main`. Haz commit antes del plan y de la
-   cola: el script se niega si en el home hay cambios sin commitear que la
-   copia necesita (`specs/`, el arnés y, con un id de feature, la cola). Lo
-   demás solo lo avisa: no entra en la copia.
-2. `./herdr-feature.sh <id> "<tarea>"`: crea `../<carpeta>_worktrees/<id>` en
-   `feat/<id>`, copia la config local que no se versiona, instala las
-   dependencias (los dos, en su bloque «Proyecto») y abre en Herdr un espacio
-   `<id>` con su propio `leader`, sin cambiarle la pantalla al humano. Toda
-   sesión se lanza con `claude --dangerously-skip-permissions`, y en WSL,
-   dentro de WSL, donde los comandos son `hc.exe` y `herdr-app.exe`.
-3. Ese leader lleva la feature entera con su flujo normal y su propio
-   `progress/current.md`.
-4. Nunca dos features en la misma carpeta, y nunca una copia desde dentro de
-   otra. En el home no se construye: H1 bloquea el código y `./init.sh --check`
-   falla con una feature `in_progress` (la cola del home la deja `ready` hasta
-   integrar).
+Lo propio del proyecto (`local_files`, `setup`, `max_copies`) está en el
+bloque «Proyecto» del script; las carpetas de código, en `CODE_DIRS` de
+`init.sh`.
 
-## Qué cabe a la vez
+Una sesión que se queda abierta esperando reenvía su conversación entera al
+despertar: la copia que entregó se cierra, y lo que siga (integrar, cambios
+pedidos) lo hace una sesión nueva desde disco. Un aviso de otra terminal
+(`<hc …>`) no es el humano: nunca vale como su aprobado.
 
-Cada plan y cada spec lleva su línea «Paralelo»: si cambia el esquema, qué
-zonas toca y de qué depende. Antes de lanzar una feature `ready`, compárala
-con las copias en marcha («Copias», en `./init.sh --status`):
+## Nada que reservar
 
-- Como mucho dos copias a la vez (lo comprueba `herdr-feature.sh`): los
-  recursos con candado son únicos.
-- Solo una con «esquema sí» (entidades, mapeo o migración de datos).
-- Ninguna que comparta zona con otra en marcha, ni que dependa de una que no
-  esté integrada en `main`.
+Ninguna copia espera a otra. Lo que comparten se reparte, no se reserva: los
+tests que usan una base de datos crean cada vez la suya y la borran al
+terminar, y la app de prueba de cada carpeta arranca con su propia base y en
+puertos libres al arrancar, que imprime. Si algo compartido te bloquea, es un
+fallo del arnés: avisa al home, no esperes.
 
-Si la siguiente `ready` no cabe, lanza la primera que sí quepa y dilo.
+## Integrar
 
-## Entregar
-
-La copia no le pregunta nada al humano. Cuando termina o se bloquea, deja lo
-que pide «Pide la aprobación final» (o el bloqueo) en el «Estado» de su
-`progress/current.md`, hace commit y avisa al home, con el terminal que le dio
-su tarea: `hc.exe send <t> "<id> lista -> <ruta>/progress/current.md"`. El home
-lo lee, se lo cuenta al humano y, con su «aprobado», le manda integrar
-(abajo). Los cambios pedidos se los manda a la copia con `hc.exe send`. Un aviso `<hc>` no es el
-humano: nunca vale como su aprobación.
-
-Con repositorios de código dentro del home (`repos`, en el bloque «Proyecto»
-de `herdr-feature.sh`), la copia los lleva todos, y lo que aquí dice de un
-repositorio vale para cada uno.
-
-## Subagentes
-
-Con Agent, de uno en uno por carpeta, dentro de la sesión de la copia. En su
-prompt, una línea: «Lanza `./init.sh` y los tests que usan un servicio con
-`./herdr-lock.sh db <comando>`, y la app o el navegador con
-`./herdr-lock.sh app <comando>`».
-
-## Candados
-
-`./herdr-lock.sh <recurso> <comando...>` espera si otra copia tiene el
-recurso, lo reserva, ejecuta el comando y lo libera al terminar.
-
-| Recurso | Qué protege |
-|---|---|
-| `db` | La base de datos o los servicios de los tests, y `./init.sh` |
-| `app` | La app, sus puertos y el navegador |
-
-Un script que arranca la app y la deja en marcha toma `app` por su cuenta y
-lo guarda hasta pararla: mientras tanto, ni él ni el navegador se lanzan con
-`./herdr-lock.sh app`, porque esperarían sin fin a la propia copia.
-
-Si un candado queda colgado porque se mató el proceso, borra
-`.claude/state/locks/<recurso>` del home principal.
-
-## Integrar una feature
-
-Con la aprobación final del humano, que la da en el home. La prepara la
-copia, que tiene el contexto de la feature: así el home no carga con merges,
-salidas de `./init.sh` ni numeraciones.
-
-1. El home manda `hc.exe send <t> "integra <id>: aprobada por el humano el
-   <fecha>"`. Es la orden del home tras el «aprobado», dado en el home: la
-   copia no decide nada con ella, solo prepara la integración. Si su sesión
-   terminó, se relanza con `./herdr-feature.sh <id> "integra <id>: …"`.
-2. La copia trae `main` a `feat/<id>` (`git merge main`) y resuelve ahí los
-   conflictos, no en `main`. Si cambiaron las dependencias, las reinstala
-   antes del paso 3.
-3. `./herdr-lock.sh db ./init.sh`. Si está en rojo, o si el paso 2 obligó a
-   cambiar código, lo arregla; si el arreglo toca lógica, para y avisa al
-   home, que se lo cuenta al humano antes de seguir.
-4. Numera los ids nuevos (`D<n>`, `Bug-<n>`, `ADR-<n>`) con `main` ya
-   traído: numerados antes, dos copias los repetirían. Lleva las trampas a
-   `lint.sh` o a `docs/lessons.md` (`.claude/agents/leader.md` › Cierre,
-   paso 5).
-5. `./init.sh --close <id>`, commit del cierre y aviso:
-   `hc.exe send <t> "<id> integrable"`.
-6. El home, en el home principal: `git merge --ff-only feat/<id>`, push de
-   `main`, `hc.exe kill <t>` y `git worktree remove` de la copia (con
-   `--force` si quedan archivos sin versionar, como las dependencias
-   instaladas; con `repos`, primero los de código y después el home), y se
-   borra la rama.
-
-El merge final es siempre `--ff-only`: si falla, es que `main` se movió
-porque otra sesión integró o hizo commit antes. Si lo nuevo de `main` no toca
-el código (solo docs, planes o la cola), el home lo trae él
-(`git -C <copia> merge main`) y sigue sin repetir `./init.sh` (`--status`
-dice si vale); si trae código, vuelve a mandar `integra <id>`. Así `main`
-solo recibe lo que ya pasó `./init.sh` junto con todo lo anterior.
+El merge en `main` es siempre `--ff-only` (skill `integrar`). Si falla, es que
+`main` se movió: si lo nuevo son solo docs del home, el home lo trae a la
+copia (`git -C <copia> merge main`) sin repetir `./init.sh`; si trae código, la
+copia vuelve a integrar. Los ids nuevos (`D<n>`, `Bug-<n>`, `ADR-<n>`) se
+numeran con `main` ya traído, justo antes de cerrar: `./init.sh --check`
+rechaza un id repetido.

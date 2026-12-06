@@ -1,11 +1,19 @@
-__pycache__/
-*.py[cod]
-.notes.json
-.notes_*.json
-*.tmp
-.DS_Store
-.venv/
+# Los repositorios de código con su propio git (CODE_DIRS, en init.sh) los
+# ignora el home: una línea por cada uno, por ejemplo /api
+# (docs/project-setup.md).
+
+# Ajustes locales de Claude Code (pueden contener secretos)
+.claude/settings.local.json
+
+# Arnés: estado local de la verificación, grafo de graphify y salida temporal
+# de playwright-cli (puede contener credenciales)
 .claude/state/
 graphify-out/
-# Salida temporal de playwright-cli: snapshots y logs (puede contener credenciales)
 .playwright-cli/
+
+# Caché de Python de los hooks y de los scripts de las skills
+__pycache__/
+
+# Certificados de firma: nunca entran al repositorio
+*.p12
+*.pfx

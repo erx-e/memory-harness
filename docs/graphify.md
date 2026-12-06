@@ -29,20 +29,8 @@ Ejecuta los comandos desde la raíz del proyecto.
 | Cómo se conectan dos piezas                  | `graphify path "<A>" "<B>"`              |
 | Cuáles son las piezas centrales del proyecto | `graphify god-nodes`                     |
 
-Ejemplo con el proyecto de muestra:
-
-```
-$ graphify explain "cmd_recent"
-Node: cmd_recent()
-  Source:    src/cli.py L59
-Connections (13):
-  --> load() [calls] src/cli.py:L62
-  --> NoteError [calls] src/cli.py:L61
-  <-- build_parser() [indirect_call] src/cli.py:L122
-  <-- Algoritmo [references] specs/example/cli_recent/spec.md:L22
-```
-
-Con eso lees `src/cli.py` desde la línea 59, no el archivo entero.
+Cada respuesta da el archivo y la línea: con eso lees solo esas líneas, no el
+archivo entero.
 
 ## Vista general del proyecto
 
@@ -62,8 +50,8 @@ Orden recomendado, de menos a más contexto:
    artículo de esa zona.
 3. Pregunta sobre el proyecto entero → `graphify-out/GRAPH_REPORT.md`.
 
-Los grupos llevan el nombre de su elemento principal (`cli.py`, `save`)
-porque se deducen en local. No describen el tema del grupo: mira su lista de
+Los grupos llevan el nombre de su elemento principal (un archivo o una
+función) porque se deducen en local. No describen el tema del grupo: mira su lista de
 "Key Concepts" para saber de qué trata.
 
 ## Qué da y qué no da
@@ -79,7 +67,8 @@ porque se deducen en local. No describen el tema del grupo: mira su lista de
 
 - La búsqueda es literal: compara tus palabras con los nombres del grafo, sin
   sinónimos ni traducción. Pregunta con los identificadores y términos que usa
-  el código (`save`, `NoteError`, `limit`), no con una descripción libre.
+  el código (nombres de funciones, clases y variables), no con una descripción
+libre.
 - Si conoces el nombre exacto, usa `explain`; es más preciso que `query`.
 - `query` corta la salida a unos 2000 tokens. Si avisa `TRUNCATED`, acota la
   pregunta o sube el límite con `--budget 4000`.
@@ -101,9 +90,11 @@ porque se deducen en local. No describen el tema del grupo: mira su lista de
 
 ## Qué se indexa
 
-Todo el repositorio menos lo que excluyen `.gitignore` y `.graphifyignore`
-(las definiciones de agentes en `.claude/`). `graphify-out/` se regenera y
-no se versiona.
+Todo el home menos lo que excluyen `.gitignore` y `.graphifyignore` (las
+definiciones de agentes en `.claude/`), más las carpetas de código con su
+propio git: el git del home las ignora, así que `.graphifyignore` las vuelve a
+incluir con una línea `!/<carpeta>` por cada una (`docs/project-setup.md`).
+`graphify-out/` se regenera y no se versiona.
 
 ## Si graphify no está instalado
 

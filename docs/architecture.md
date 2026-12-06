@@ -5,8 +5,7 @@
 
 > **Plantilla.** Los huecos `<...>` los rellena el leader contigo antes de tu
 > primera feature (`docs/project-setup.md`); al rellenarla se quitan esta nota
-> y el texto que solo explica cómo rellenar. Ejemplo relleno:
-> `docs/example/architecture.md`.
+> y el texto que solo explica cómo rellenar.
 
 Cinco secciones, siempre en este orden:
 
@@ -46,7 +45,7 @@ este archivo no es un requisito.
    | `<capa o módulo>` | <qué hace>      | <capas permitidas>   | <capas que no debe conocer>  |
 
    <Cómo se comprueba: una regla de `lint.sh` (un linter de imports o un
-   chequeo propio, como el del ejemplo). Leyendo, o con `graphify path`
+   chequeo propio). Leyendo, o con `graphify path`
    entre las dos capas, solo si no se puede automatizar.> Si el proyecto
    tiene una sola capa, dilo aquí en una línea; no borres el principio.
 
@@ -64,7 +63,7 @@ este archivo no es un requisito.
    capas ni casos límite que nadie pidió: lo futuro va a una `D<n>`. Se hace
    el diff mínimo que cumple, y si lo que tocas tiene algo muerto, se quita
    en vez de construir encima. Este principio no se rellena: rige en todos
-   los proyectos del harness.
+   los proyectos del arnés.
 
 4. **<Nombre del principio>.** <Regla concreta y qué hacer ante la excepción.>
 

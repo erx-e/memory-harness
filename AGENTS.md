@@ -1,134 +1,116 @@
 # AGENTS.md — Producto, mapa y reglas comunes
 
-> Lo carga `CLAUDE.md` en cada sesión y en cada subagente: no lo vuelvas a
-> leer. Lo que solo afecta a un rol está en su definición
-> (`.claude/agents/<rol>.md`).
+> Lo cargan la sesión principal y cada subagente. Lo de un solo rol está en
+> su definición (`.claude/agents/<rol>.md`); los procedimientos, en las skills
+> (`.claude/skills/<nombre>/`).
 
 ## El producto
 
-> Para qué existe el proyecto y cuáles son sus límites. Solo cambia cuando
-> cambia el rumbo o un límite, y no copia lo que vive en los documentos del
-> mapa. Si una feature contradice algo de aquí, se discute aquí antes de
-> acordarla.
+> Para qué existe el proyecto, qué es lo primero que se entrega y qué no se
+> hace. Solo cambia cuando cambia el rumbo o un límite, y no copia lo que vive
+> en los documentos del mapa.
 
-> **Plantilla.** La rellena el leader preguntándote, antes de tu primera
-> feature (`docs/project-setup.md`): el porqué y los límites no se deducen
-> del código. Al rellenarla se quita esta nota. Ejemplo relleno:
-> `docs/example/brief.md`.
+<!-- Hueco del proyecto. Lo rellena el leader preguntando al humano antes de
+la primera feature (docs/project-setup.md): el porqué y los límites no se
+deducen del código. Al rellenarlo se quita este comentario. -->
 
-<Qué es el proyecto y qué problema resuelve, en dos o tres frases.>
+<Qué es el proyecto, para quién y qué problema le resuelve, en dos o tres
+frases.>
+
+### Hacia dónde va
+
+<Opcional: la visión, la misión y el orden de lo que viene después de lo
+primero, con la fecha en que se decidió.>
 
 ### Quién lo usa
 
-| Usuario | Momento | Qué necesita |
-|---|---|---|
-| <quién> | <en qué situación lo usa> | <qué espera conseguir> |
+- **<Quién.>** <En qué situación lo usa, qué necesita y qué sabe o no sabe
+  hacer.>
 
-### Qué SÍ hace
+### Lo primero que se entrega
 
-- <Capacidad que el proyecto ofrece o va a ofrecer.>
+Está listo cuando:
+
+- <Un resultado que el humano puede comprobar, no una lista de features.>
+
+Entra: <las features o los bloques, por su id (F-<id>)>. Todo lo demás de la
+cola va después.
 
 ### Qué NO hace
 
 - **<Lo que queda fuera.>** <Por qué, y qué tendría que pasar para
   reconsiderarlo.>
+- **Nada que no esté en lo primero que se entrega, antes de entregarlo.** Lo
+  que aparezca por el camino va a la cola o a `progress/pending.md`.
 
 ### Qué es sensible
 
-Lo que toca dinero, datos personales, permisos o credenciales lo es siempre.
-Además: <lo propio del proyecto que pide la aprobación del plan y un reviewer>.
-
-### Cómo se mide el éxito
-
-<Qué resultado demuestra que el proyecto cumple su propósito. No cuentes
-actividad (features hechas); cuenta el efecto que buscas.>
+<Lo que, si sale mal, cuesta dinero, datos personales o la confianza del
+usuario: por ejemplo, los cobros, los datos personales, los permisos y las
+credenciales.> Su plan o su spec espera el aprobado del humano y, al
+construirlo, lleva reviewer (control (e)). Sus rutas van en `SENSIBLES`, al
+principio de `init.sh`.
 
 ## Mapa
 
-| Archivo | Qué es | Quién lo lee |
-|---|---|---|
-| `feature_list.json` | La cola de features y las cerradas | El leader |
-| `progress/current.md` | La feature en construcción: su estado y los cambios pedidos | El leader |
-| `progress/pending.md` | Decisiones que esperan al humano (`Q<n>`) y deuda (`D<n>`) | El leader, cuando hace falta |
-| `specs/<name>/plan.md`, `specs/<name>/spec.md` | Lo acordado de una feature o una acción: sus decisiones, su plan y su diseño (`plan.md`) y, si es `large`, su spec (`spec.md`) | Quien construye, ataca o revisa esa feature |
-| `progress/impl_<name>.md`, `progress/adversary_<name>.md`, `progress/review_<name>.md` | Informes cortos del implementer (no en `small`), del adversary y del reviewer | El leader |
-| `docs/architecture.md`, `docs/conventions.md` | Las reglas del código | Implementer, adversary, reviewer y spec_author |
-| `docs/verification.md` | Qué verificar según el tamaño del cambio, y las trampas del entorno | Implementer, adversary y reviewer |
-| `docs/lessons.md` | Trampas, callejones sin salida y decisiones que no se reabren | Todos, antes de «arreglar» algo que parece raro |
-| `docs/project-setup.md` | Preparar el proyecto y retirar el ejemplo | El leader, una vez por proyecto |
-| `docs/herdr.md` | Las copias: lanzarlas, qué cabe a la vez, entregar e integrar | El leader, antes de construir |
-| `docs/graphify.md`, `docs/ui-review.md` | Guías puntuales: el grafo y el navegador | Solo si las necesitas |
-| `init.sh`, `lint.sh` | `./init.sh`: verificación completa; `--status`: rápida, con el estado; `--check`: solo las validaciones; `--close <id>`: cierra la feature | Se ejecutan, no se leen |
-| `herdr-feature.sh`, `herdr-lock.sh` | Lanzar la copia de una feature o acción; reservar un recurso compartido entre copias | Se ejecutan, no se leen |
-| `src/`, `tests/` | El código de la aplicación y sus tests | Para implementar y verificar |
-| `docs/example/`, `specs/example/`, `progress/example/` | El proyecto de muestra: sus docs, specs, informes y pendientes | Solo en features con `"example": true` |
+Este es el home del proyecto: guarda el arnés y los docs, y aquí se abren las
+sesiones. El código vive en las carpetas de `CODE_DIRS`, al principio de
+`init.sh` (la única lista de carpetas de código). Una carpeta con su propio
+`.git` es un repositorio aparte, que el git del home ignora; una sin `.git`
+es parte de este. Los comandos de git sobre un repositorio de código llevan
+`-C <carpeta>`.
 
-## Reglas comunes
+| Archivo | Qué es |
+|---|---|
+| `feature_list.json` | La cola de features. Cuando crece, se lee y se edita por su entrada (`"id": <n>,`), nunca entera |
+| `progress/current.md` | La feature en construcción de esta carpeta y su avance |
+| `progress/pending.md` | Preguntas al humano (`Q<n>`) y deuda (`D<n>`). Se busca con grep |
+| `progress/pasos.md` | Lo que costó cada feature (tokens releídos) y cómo salió |
+| `specs/<name>/plan.md`, `spec.md` | Lo acordado de una feature: decisiones, plan, diseño y, si es `large`, su spec |
+| `progress/<rol>_<name>.md` | Informes del implementer, el adversary, el ui_reviewer y el reviewer |
+| `docs/architecture.md`, `docs/conventions.md` | Las reglas del código |
+| `docs/verification.md` | Qué se verifica y las trampas del entorno |
+| `docs/lessons.md` | Trampas, callejones sin salida, lo que el agente no logró y decisiones que no se reabren |
+| `docs/project-setup.md` | Preparar el proyecto, una sola vez |
+| `docs/herdr.md`, `docs/ui-review.md`, `docs/graphify.md` | Guías puntuales: las copias, mirar una pantalla y el grafo del código |
+| `init.sh`, `lint.sh` | `./init.sh`: verificación completa, con las carpetas de código a la vez y sin repetir la que no cambió desde su última en verde; `--todo`: sin saltar nada; `--status`: el estado; `--check`: solo validaciones; `--close <id>`: cierra la feature |
+| `herdr-feature.sh` | Crear y cerrar copias |
 
-- **El humano habla con el home y decide dos veces:** qué se construye, antes
-  de empezar, y si el resultado vale, al final. Entre medias no se le
-  pregunta nada. Solo lo sensible (dinero, datos personales, permisos o
-  credenciales, o lo que marque «El producto») lleva además su aprobación
-  del plan o del spec, y reviewer.
-- **Una feature en construcción a la vez** por carpeta, y nunca en el home si
-  hay Herdr: cada una, en su copia (`docs/herdr.md`). Acordadas (`ready`)
-  puede haber varias. Solo el leader cambia su `status`.
-- **En `src/` y `tests/` escriben el implementer, el adversary (solo en
-  `tests/`) y, en una feature `small`, el leader.** El hook H1 lo impone para
-  `Edit` y `Write`; con Bash está igual de prohibido.
-- **Nada se da por terminado sin `./init.sh` en verde**, y se ejecuta una vez
-  por feature: lo lanza quien implementa, al terminar. Queda anotado qué
-  código comprobó; los demás miran `./init.sh --status`, que dice si sigue
-  valiendo, y solo lo repiten si el código cambió.
+## Los cinco controles duros
+
+Es lo único que el arnés impone. Todo lo demás de este repositorio es guía:
+aplícala con criterio, y si no encaja con lo que tienes delante, dilo.
+
+| Control | Qué lo impone |
+|---|---|
+| (a) Los secretos no se leen | `deny` en `.claude/settings.json` |
+| (b) El push y la integración en `main`, solo con el aprobado del humano | Reglas `ask` y `.claude/hooks/guardas.py` (la pregunta sale en su pantalla); integrar lo empieza él con `/integrar <id>` |
+| (c) En el home no se escribe código; una copia no hace push | `.claude/hooks/guardas.py` |
+| (d) Nada se entrega sin `./init.sh` en verde | La huella de `./init.sh` (`.claude/state/`, que solo escriben los scripts); `--close` y `herdr-feature.sh --cerrar` se niegan sin ella |
+| (e) Lo sensible (El producto › Qué es sensible) espera el aprobado del humano | `herdr-feature.sh` no lanza un plan «Sensible: sí» sin su línea «Aprobado por el humano»; `--close` exige el `APPROVED` del reviewer si el cambio toca rutas sensibles (`SENSIBLES`, en `init.sh`) |
+
+Si un control te frena, no lo esquives: corrige la causa o para y dilo.
+
+## Cómo se trabaja
+
+- **Una feature en construcción por carpeta.** En el home se acuerda; en una
+  copia se construye. Solo el leader cambia el `status` de una feature.
+- **Nunca se espera a otra sesión.** Si algo compartido te bloquea (la base,
+  un puerto, un archivo), es un fallo del arnés: se avisa, no se espera.
+- **El humano decide** qué se construye, aprueba lo sensible y aprueba el
+  resultado, viendo las pruebas, no el diff.
 - **Verificación proporcional** (`docs/verification.md`): un test por regla y
-  su borde. Levantar la app, contenedores o un navegador, solo si el plan o el
-  spec lo justifican; un cambio de pantalla se mira siempre, con capturas y
-  datos de prueba (`docs/ui-review.md`).
-- **Git:** el commit no espera al humano: lo hace el leader cuando un plan o
-  un spec queda listo (en el home) y cuando termina de construir una feature
-  (en su rama). Integrar en `main` y hacer push, solo con su aprobación final.
-- **Repositorio limpio:** sin temporales ni salidas de debug, y cada TODO cita
+  su borde; `./init.sh` completo una vez, al final, por quien implementa;
+  `./init.sh --status` dice si sigue valiendo. Una pantalla nueva o cambiada
+  la mira el `ui_reviewer`, no quien la hizo.
+- **Git:** el commit no espera al humano. Integrar en `main` y el push, solo
+  con su aprobado.
+- **Repositorio limpio:** sin temporales ni salidas de debug; cada TODO cita
   `F-<id>`, `D<n>` o `Q<n>` (lo comprueba `lint.sh`).
-- **No esquives un hook.** Si un mensaje `[harness]` te frena, corrige la
-  causa o para y repórtalo.
+- **Herramientas abiertas.** Usa las skills del proyecto con la herramienta
+  `Skill`, y Code Mode cuando agrupe trabajo.
+- **Ante un tropiezo con el arnés,** primero se quita una restricción; una
+  regla nueva entra solo si sustituye a otra.
 - **Cita las features como `F-<id>`** (`F-12`, o `F-12 (export_csv)`).
-- **Features de ejemplo.** Si tu feature lleva `"example": true`, lo suyo vive
-  en la subcarpeta `example/` de cada área: sus docs son los de
-  `docs/example/` (su producto, `docs/example/brief.md`, no «El producto» de
-  este archivo), su spec, `specs/example/<name>/spec.md`, y sus informes y
-  pendientes, los de `progress/example/`. Solo `progress/current.md` es único.
-  El ejemplo lo retira el leader de una vez, con la confirmación del humano
-  (`docs/project-setup.md`).
-- **Para orientarte**, grep y lectura directa. El grafo (`graphify query` o
-  `graphify explain`) ayuda en preguntas amplias sobre el código
-  (`docs/graphify.md`).
-
-## Flujo
-
-```
-pending → [entrevista y tamaño] → ⏸ HUMANO → plan (spec si es large; ⏸ HUMANO si es sensible) → ready → in_progress → [implementación → adversary (+ reviewer si es large)] → ⏸ HUMANO → done
-```
-
-Quién implementa depende del tamaño: una `small`, el leader en su misma
-sesión, sin subagente; `medium` y `large`, el implementer, que recibe el
-diseño ya decidido junto al plan o en el spec. Después, el adversary intenta
-romper el cambio con tests, y lo que rompe se arregla antes de pedir la
-aprobación. Un cambio trivial no es una feature: no entra en la cola ni
-lleva plan; implementer → ⏸ HUMANO. Tampoco lo es una acción que deja
-conocimiento y no código (una auditoría): tiene su plan y su copia. El detalle lo lleva el leader
-(`.claude/agents/leader.md`).
-
-## Hooks
-
-- **H1:** `Edit` y `Write` en `src/` y `tests/`, solo el implementer, el
-  adversary en `tests/` y, mientras hay una feature `small` en `in_progress`,
-  la sesión principal; en `.claude/state/`, nadie.
-- **En el home no se construye:** si hay Herdr, H1 bloquea a todos el código
-  del home, y una copia no puede hacer push.
-- **En cada mensaje del humano:** `./init.sh --turn` recuerda el flujo que toca
-  (home o copia) y avisa si el mensaje viene de otra terminal.
-- **Al iniciar la sesión:** `./init.sh --status` da el estado real del
-  proyecto, que manda sobre lo escrito en `progress/`.
-- **Al terminar cada turno:** `./init.sh --check` (las validaciones, sin el
-  estado del trabajo). Si falla, no se puede terminar hasta resolverlo, o
-  explicárselo al humano.
+- **Para orientarte,** grep y lectura directa; el grafo (`graphify query`)
+  para preguntas amplias.

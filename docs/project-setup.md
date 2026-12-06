@@ -1,144 +1,179 @@
-# Preparar el proyecto y retirar el ejemplo
+# Preparar el proyecto
 
-> Dos procedimientos del `leader` que se hacen una sola vez por proyecto.
-> Léelo solo cuando vayas a empezar la primera feature real o a retirar el
-> ejemplo.
+> Lo hace el leader una sola vez por proyecto, con el humano, antes de la
+> primera feature. Léelo solo entonces. Al terminar, `./init.sh` en verde y
+> un commit en el home.
 
-## Preparar el proyecto (antes de la primera feature real)
+La plantilla trae el arnés vacío de proyecto: sin código, sin features y con
+huecos `<...>` en los docs. `./init.sh` avisa de los huecos mientras haya
+features en `pending` y **falla** si una pasa de `pending` con ellos; la marca
+`SIN_CONFIGURAR` de `lint.sh` cuenta como un hueco más (paso 5).
 
-Lo del proyecto de muestra vive aparte, en la subcarpeta `example/` de cada
-área (`docs/example/`, `specs/example/`, `progress/example/`). Una feature
-real se planifica, se implementa y se revisa contra `docs/`, así que esos
-archivos tienen que estar rellenos antes. `./init.sh` avisa si hay features
-reales con huecos y **falla** si una pasa de `pending` con ellos. La marca
-`SIN_CONFIGURAR` de `lint.sh` cuenta como un hueco más (paso 3).
+## 1. Copiar la plantilla
 
-1. **`AGENTS.md` › El producto** (el brief: vive ahí para que lo traiga
-   cada agente sin leer un archivo más): se rellena preguntando, no
-   deduciendo. El porqué y los límites no están en el código. Pregunta al humano lo mínimo: qué es
-   el proyecto y qué problema resuelve, quién lo usa y qué necesita, qué no
-   debe hacer todavía, qué es sensible (lo que además pide su aprobación del
-   plan) y cómo sabrá que funciona. Escribe sus respuestas sin
-   adornarlas. Si prefiere no responder ahora, sigue adelante y anótalo como
-   `Q<n>` en `progress/pending.md`.
-2. **`docs/architecture.md`, `docs/conventions.md` y `docs/verification.md`**:
-   déjalos sin huecos `<...>`. Como muestra de cómo queda cada uno relleno
-   tienes su gemelo en `docs/example/`.
-   - Si el proyecto ya tiene código, redáctalos tú a partir de él,
-     describiendo lo que hay y no lo que debería haber, y enséñaselos al
-     humano para que los corrija.
-   - Si empieza de cero, pregunta al humano qué está decidido y escribe solo
-     eso.
-   - Lo que no esté decidido se escribe como «Sin decidir todavía (`Q<n>`)»
-     y se anota como `Q<n>` en `progress/pending.md`. Nunca dejes el hueco:
-     el agente que lo lea rellenará el vacío con lo que tenga más cerca.
-   - En `docs/architecture.md` › Principios, los tres primeros no se omiten.
-     En el de capas, di qué capa puede importar a cuál, o que el proyecto
-     tiene una sola. En el de fronteras, por dónde entran los datos de fuera
-     y dónde se validan, o que no entran. El tercero se conserva tal cual.
-     Lo que el código existente no cumpla se anota como excepción conocida
-     con su `D<n>`, como en `docs/example/architecture.md`.
-   - Lo que una regla de estos docs permita comprobar sin juicio (la
-     dirección de imports, el formato, los restos de debug) va a `lint.sh`
-     (paso 3), y en el doc queda «(lo comprueba `lint.sh`)» en lugar de la
-     instrucción. Como muestra, `docs/example/` y el bloque «Ejemplo» de
-     `lint.sh`.
-   - Las partes marcadas «no se rellena» (los tamaños y los dos primeros
-     anti-patrones de `docs/verification.md`, la línea «Cuántos» y la de las
-     propiedades en las convenciones, el tercer principio) se dejan como
-     están: rigen en todos los proyectos.
-   - `docs/conventions.md` › Interfaz web: si el proyecto no tiene interfaz
-     web, borra la sección; las skills de diseño que nombra su tabla se
-     pueden borrar también de `.claude/skills/`, con la confirmación del
-     humano. Si la tiene, rellena sus huecos y deja la regla del diseño, su
-     tabla y lo que sigue como están. En «Commits y pull requests», lo que el
-     humano diga; si ya hay historial, descríbelo a partir de `git log`.
-   - Al rellenar un archivo, quita su nota «Plantilla» y el texto que solo
-     explica cómo rellenarlo. Los agentes leen estos archivos en cada
-     feature: lo que no es una regla del proyecto solo gasta contexto.
-3. **Comandos del stack**: si el proyecto no usa Python, acuerda con el
-   humano su comando de tests y cámbialo en `init.sh` (sección 4) y en
-   `.claude/settings.json`: los permisos `Bash(python3 …)` y, si su código no
-   vive en `src/` y `tests/`, las carpetas que vigila el hook H1 y la
-   condición con que reconoce un archivo de test, que es lo único que deja
-   escribir al adversary. Hazlo antes de retirar el ejemplo: sin sus tests,
-   el comando de Python no tiene nada que ejecutar.
+- **Proyecto nuevo:** copia el contenido de la plantilla, sin su carpeta
+  `.git`, en la carpeta que será el home, y ahí `git init -b main`.
+- **Proyecto con código:** el home envuelve el código. Copia la plantilla como
+  arriba y clona dentro cada repositorio de código, cada uno en su carpeta y
+  con su git. Si el humano prefiere el arnés dentro del repositorio que ya
+  tiene, copia los archivos del arnés en su raíz sin pisar nada: lo que ya
+  existe (`CLAUDE.md`, `.claude/settings.json`, `.gitignore`) se fusiona
+  (paso 10).
+- Los tres scripts se ejecutan: `chmod +x init.sh lint.sh herdr-feature.sh` si
+  la copia perdió el permiso. Los `.sh` van con finales de línea LF
+  (`.gitattributes`).
+- En `feature_list.json`, `project` y `description`.
 
-   Acuerda también con el humano el análisis estático (linter, comprobación
-   de tipos, reglas de imports) y escríbelo en el bloque «Proyecto» de
-   `lint.sh`: el linter estándar del stack configurado con las reglas de
-   `docs/conventions.md`, y chequeos propios solo para lo que ninguna
-   herramienta cubra. Comprueba que pasa sobre el código que ya existe; lo
-   que no cumpla se arregla o se anota como excepción conocida con su
-   `D<n>`. Después borra la línea `SIN_CONFIGURAR`. Si el humano decide no
-   tener análisis estático, borra igualmente la línea y anota su decisión en
-   ese bloque.
+## 2. La lista de carpetas de código
 
-   Acuerda, por último, la librería de tests de propiedades del stack
-   (Hypothesis, fast-check, CsCheck…), que usan los planes y el adversary:
-   entra como dependencia de desarrollo, y `docs/conventions.md` › Tests dice
-   cómo se escribe una propiedad, cómo se suben sus iteraciones y cómo se
-   repite un fallo, con comandos comprobados. Si el humano la deja para
-   después, anótala como `D<n>`.
-4. **Copias**: si se usa Herdr, revisa el bloque «Proyecto» de
-   `herdr-feature.sh` (repositorios de código dentro del home, config local que
-   la copia necesita y qué se instala en ella) y la tabla de candados de
-   `docs/herdr.md`. `repos` distinto de vacío obliga además a cambiar
-   `CODE_PATHS` en `init.sh` y las carpetas de H1.
-5. **Ejemplo**: si el proyecto ya tiene código propio o su stack no es
-   Python, retíralo ahora (sección siguiente). Si empieza de cero y usa
-   Python, se queda hasta el cierre de la primera feature real.
+Va en una sola línea al principio de `init.sh`: `CODE_DIRS=(api web)`. Es la
+única lista: `lint.sh`, `herdr-feature.sh` y `.claude/hooks/guardas.py` la
+leen de ahí.
 
-## Retirar el ejemplo
+- **Una carpeta con su propio `.git`** es un repositorio aparte: la copia de
+  una feature le hace su worktree. El git del home la ignora: añade
+  `/<carpeta>` a `.gitignore` y, si se usa graphify, `!/<carpeta>` a
+  `.graphifyignore`.
+- **Una carpeta sin `.git`** es parte del home (el código vive en el mismo
+  repositorio que el arnés) y viaja con la copia del home.
+- El código va siempre en carpetas, nunca suelto en la raíz: así
+  `guardas.py` distingue el código, que el home no escribe (control (c)),
+  del arnés y los docs, que sí.
 
-El repositorio trae un proyecto de muestra (CLI de notas en Python). Sus
-features llevan `"example": true`. Se retira entero y de una vez, siempre
-con la confirmación del humano. Cuándo depende del proyecto real:
+`./init.sh --check` falla si una carpeta de la lista no existe.
 
-| Proyecto real                                    | Cuándo retiras el ejemplo                                                                 |
-|--------------------------------------------------|-------------------------------------------------------------------------------------------|
-| Ya tiene código propio, o su stack no es Python  | **Por adelantado**: al preparar el proyecto, antes del `spec_author` de la primera feature real |
-| Empieza de cero y usa Python                     | Al cerrar la primera feature real; hasta entonces es la referencia de cómo se rellena cada archivo |
+## 3. El producto
 
-Se adelanta en esos dos casos porque ahí el ejemplo no puede convivir con el
-proyecto: su código y sus tests son de otro stack, o se mezclan con código
-que ya existe.
+`AGENTS.md` › El producto se rellena **preguntando, no deduciendo**: el porqué
+y los límites no están en el código. Pregunta al humano lo mínimo, con tu
+recomendación cuando la tengas: qué es el proyecto y qué problema resuelve,
+quién lo usa, qué es lo primero que se entrega y cuándo está listo, qué no
+hace y qué es sensible (lo que toca dinero, datos personales, permisos o
+credenciales, y lo propio del proyecto). Escribe sus respuestas sin
+adornarlas y quita el comentario del hueco. Lo que prefiera no responder
+ahora, como `Q<n>` en `progress/pending.md`.
 
-1. **Prepara la lista** de lo que se borra:
-   - Las features con `"example": true` de `feature_list.json`.
-   - `specs/example/` y `progress/example/`, enteras: el spec, los informes
-     y los pendientes del ejemplo.
-   - Código y tests del ejemplo: `src/storage.py`, `src/notes.py`,
-     `src/cli.py`, `tests/test_storage.py`, `tests/test_notes.py`,
-     `tests/test_cli.py`. Excluye cualquiera que haya modificado una feature
-     real (míralo en «Cambios» de su `progress/impl_<name>.md`)
-     y pregunta al humano por él. `src/__init__.py` y `tests/__init__.py`,
-     solo si su carpeta se queda sin otro código.
-   - De `docs/example/`: `lessons.md` siempre, y cada uno de los demás
-     **solo si su gemelo ya está relleno** (sin huecos `<...>`): `brief.md`
-     (su gemelo es `AGENTS.md` › El producto), `architecture.md`,
-     `conventions.md` y `verification.md`. Los que sigan
-     sin rellenar conservan su ejemplo y se lo dices al humano.
-   - De `lint.sh`, el bloque «Ejemplo» y su llamada.
-2. **Pide confirmación al humano** con esa lista. Si el proyecto no está en
-   git, el borrado no se puede deshacer. Sin un «sí», no borres nada.
-3. **Con el «sí»**:
-   a. Lanza un `implementer` con la lista exacta de archivos de `src/` y
-      `tests/` que hay que borrar; tú no puedes tocar esas carpetas.
-   b. Borra tú el resto: las features de ejemplo, `specs/example/`,
-      `progress/example/`, los archivos de `docs/example/` de la lista y el
-      bloque «Ejemplo» de `lint.sh`.
-   c. Quita lo que apuntaba al ejemplo: en `AGENTS.md`, la regla «Features
-      de ejemplo» y la fila de las carpetas `example/` del mapa; en
-      `.claude/agents/spec_author.md`, la línea de la muestra; en las
-      definiciones del implementer, el adversary, el reviewer y el
-      spec_author, la frase «En una feature de ejemplo…»; y las líneas
-      «Muestra rellena» de `docs/lessons.md` y «Entradas rellenas de
-      muestra» de `progress/pending.md`. Si en `docs/example/` queda algún
-      archivo porque su gemelo sigue sin rellenar, se conserva solo como
-      muestra: ya no hay features que se rijan por él.
-   d. Ejecuta `./init.sh`. Tiene que seguir verde.
-4. **Informa al humano** de lo que se borró, lo que se conservó y por qué, y
-   lo que sigue siendo del ejemplo y le toca a él: `README.md`, `project` y
-   `description` de `feature_list.json`, y los comandos de `init.sh` y
-   `.claude/settings.json` si su proyecto no usa Python.
+## 4. Los docs del código
+
+`docs/architecture.md`, `docs/conventions.md` y `docs/verification.md`
+quedan sin huecos `<...>`.
+
+- Si el proyecto ya tiene código, redáctalos tú a partir de él, describiendo
+  lo que hay y no lo que debería haber, y enséñaselos al humano para que los
+  corrija. Si empieza de cero, pregúntale qué está decidido y escribe solo eso.
+- Lo que no esté decidido se escribe «Sin decidir todavía (`Q<n>`)» y va como
+  `Q<n>` a `progress/pending.md`. Nunca dejes el hueco: el agente que lo lea
+  lo rellenará con lo que tenga más cerca.
+- En `docs/architecture.md` › Principios, los tres primeros no se omiten: el
+  de capas dice qué puede importar a qué (o que hay una sola); el de
+  fronteras, por dónde entran los datos de fuera y dónde se validan (o que no
+  entran); el tercero se queda tal cual. Lo que el código existente no cumpla,
+  como excepción conocida con su `D<n>`.
+- Lo que una regla permita comprobar sin juicio (la dirección de imports, el
+  formato, los restos de debug) va a `lint.sh` (paso 5), y en el doc queda
+  «(lo comprueba `lint.sh`)».
+- Las partes marcadas «no se rellena» se quedan como están: rigen en todos
+  los proyectos.
+- `docs/conventions.md` › Interfaz web: sin interfaz web, se borra la
+  sección y, con la confirmación del humano, las skills de diseño de
+  `.claude/skills/` (todas las que llevan línea `paths`). Con ella, se
+  rellenan sus huecos y lo demás se queda.
+- «Commits y pull requests»: lo que diga el humano o, si ya hay historial, lo
+  que enseñe `git log`.
+- `docs/verification.md` › «Recorrido manual»: cómo se arranca la app, desde
+  la raíz del home, y cómo se para. Si dos copias pueden arrancarla a la vez,
+  cada una con su propia base y en puertos libres (`docs/herdr.md` › Nada que
+  reservar).
+- Al rellenar un archivo, quita su nota «Plantilla» y el texto que solo
+  explica cómo rellenarlo: los agentes lo leen en cada feature.
+
+## 5. Los bloques «Proyecto» de `init.sh` y `lint.sh`
+
+Acuérdalos con el humano y comprueba cada comando antes de escribirlo.
+
+- **`init.sh`:** `HERRAMIENTAS` (lo que tiene que estar instalado para los
+  tests) y `pruebas`, con una rama por carpeta de código: compilar y pasar
+  sus tests, cada comando en un `bloque`, en una pasada y sin modo
+  vigilante. Si una base de datos de tests es compartida, que cada ejecución
+  cree la suya: ninguna copia espera a otra.
+- **`lint.sh`:** `reglas`, con una rama por carpeta: el formateador y el
+  linter del stack con las reglas de `docs/conventions.md`, y chequeos
+  propios solo para lo que ninguna herramienta cubre. Después, borra la línea
+  `SIN_CONFIGURAR`. Si el humano decide no tener análisis estático, bórrala
+  igual y anota su decisión en ese bloque. Los TODO sin cita ya los comprueba
+  el bloque «Común».
+- **Tests de propiedades:** la librería del stack (Hypothesis, fast-check,
+  CsCheck…), que usan los planes y el adversary, entra como dependencia de
+  desarrollo, y `docs/conventions.md` › Tests dice cómo se escribe una
+  propiedad, cómo se suben sus iteraciones y cómo se repite un fallo, con
+  comandos comprobados. Si el humano la deja para después, como `D<n>`.
+- **Permisos:** los comandos de todos los días del stack (`npm test *`, el de
+  compilar…) van al `allow` de `.claude/settings.json`, para que no pasen por
+  el clasificador ni pregunten.
+
+`./init.sh` tiene que quedar en verde sobre el código que ya existe; lo que
+falle se arregla o se anota como `D<n>`.
+
+## 6. Los secretos del proyecto (control (a))
+
+`.claude/settings.json` ya niega leer `.env`, `*.pem`, `*.key`, `*.p12` y
+`*.pfx`. Añade al `deny` lo propio del proyecto: las carpetas fuera del
+repositorio que guardan credenciales (`Read(~/.<proyecto>/credenciales/**)`),
+el almacén de secretos del stack y, si los hay, los comandos que destruyen
+datos compartidos. Una regla por carpeta que guarda secretos, no una que lo
+niegue todo: las capturas y los datos de prueba también viven fuera.
+`.claude/settings.local.json` no se versiona ni viaja a las copias: no guardes
+ahí contraseñas.
+
+## 7. Las rutas sensibles (control (e))
+
+`SENSIBLES=(...)`, al principio de `init.sh`: las carpetas del código que
+tocan lo que «El producto» › Qué es sensible marca (cobros, datos
+personales, migraciones…), desde la raíz del home. Si la rama de una feature
+toca alguna, `./init.sh --close` exige el `APPROVED` del reviewer. Vacía,
+`--close` no lo exige nunca; el plan «Sensible: sí» sigue esperando el
+aprobado del humano al lanzar.
+
+## 8. Los `paths` de las skills de diseño
+
+Cada skill de diseño lleva `paths: ["**/*.{html,css,scss,jsx,tsx,vue,svelte,astro}"]`:
+solo se ofrece al trabajar en archivos de la web. Si la web vive en una
+carpeta, cámbialo por ella en todas:
+
+```bash
+sed -i 's#^paths: .*#paths: ["web/**"]#' .claude/skills/*/SKILL.md
+```
+
+Solo las de diseño tienen esa línea. Sin web, bórralas (paso 4).
+
+## 9. Las copias
+
+En el bloque «Proyecto» de `herdr-feature.sh`: `local_files` (la config local
+que no se versiona y la copia necesita), `setup` (lo que se instala en la
+copia) y `max_copies`. Sin Herdr, el script crea la copia igual y dice dónde
+está: se abre con `claude` en esa carpeta.
+
+## 10. Fusionar lo que ya existe
+
+Si el proyecto ya tiene alguno de estos archivos, no se pisa:
+
+- **`.claude/settings.json`:** las listas `deny`, `ask` y `allow` se unen,
+  sin repetir; el hook de `guardas.py` se añade a `PreToolUse` y el de inicio
+  a `SessionStart`, junto a los que ya hubiera; `env` se une. Si ya tenía
+  otro `agent`, decide el humano. Comprueba después que el JSON se lee
+  (`python3 -m json.tool .claude/settings.json`).
+- **`CLAUDE.md`:** se le añaden las líneas de la plantilla (la sesión es el
+  `leader`; `@AGENTS.md`). Lo que traía, si es una regla del código, va a
+  `docs/architecture.md` o a `docs/conventions.md`; si es del producto, a
+  «El producto».
+- **`.gitignore`:** se le añaden las líneas de la plantilla.
+- **Agentes o skills con el mismo nombre:** decide el humano cuál se queda.
+
+## 11. Comprobar
+
+1. `./init.sh --check`, `./init.sh --status` y `./init.sh`, en verde.
+2. Una sesión nueva (los agentes, las skills y los permisos se cargan al
+   abrirla): `/skills` lista `acordar`, `lanzar`, `construir` e `integrar`;
+   `git push` pregunta en pantalla; leer un `.env` se niega; escribir en una
+   carpeta de código desde el home se bloquea.
+3. Commit en el home. El push, con el aprobado del humano.

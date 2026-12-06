@@ -10,8 +10,8 @@
 > una decisión se toma, o una deuda se convierte en feature o se descarta, su
 > entrada se borra de aquí; el rastro queda en git y, si enseñó algo, en
 > `docs/lessons.md`. No anotes aquí estado que `./init.sh` ya sabe (tests en
-> verde, features cerradas). Entradas rellenas de muestra:
-> `progress/example/pending.md`.
+> verde, features cerradas). Cada entrada se entiende sola: dónde, qué pasa,
+> qué cambiaría, por qué importa y la recomendación.
 
 ## Decisiones pendientes del usuario
 
@@ -40,4 +40,5 @@ Copia el bloque que corresponda en su sección y quita la línea "Ninguna".
 - **Arreglo propuesto:** <qué habría que hacer>
 - **Gravedad:** <alta | media | baja> · **Esfuerzo:** <alto | medio | bajo>
 - **Origen:** F-<id> (<informe o spec donde está el detalle>)
+- **Revisar cuando:** <solo si espera algo; «N features cerradas desde el AAAA-MM-DD» y «exista `ruta`» los cuenta ./init.sh --status, que la enseña en cada arranque>
 ```

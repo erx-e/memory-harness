@@ -5,22 +5,16 @@
 
 > **Plantilla.** Los huecos `<...>` los rellena el leader contigo antes de tu
 > primera feature (`docs/project-setup.md`); al rellenarla se quitan esta nota
-> y el texto que solo explica cómo rellenar. Ejemplo relleno:
-> `docs/example/verification.md`.
+> y el texto que solo explica cómo rellenar.
 
-## Qué se verifica según el tamaño
+## Qué se verifica
 
-Esta sección no se rellena: rige en todos los proyectos del harness. El
-tamaño es el campo `"size"` de la feature: lo propone el leader y lo confirma
-el humano. Un cambio `trivial` no es una feature: no entra en la cola
-(`.claude/agents/leader.md` › Cambio trivial).
+Esta sección no se rellena: rige en todos los proyectos del arnés.
 
-| Tamaño | Qué cambia | Verificación |
-|---|---|---|
-| `trivial` | Un texto, un estilo o un renombre, sin lógica | `./init.sh`; un test se actualiza solo si comprueba el texto que cambia |
-| `small` | Una regla, un tope, una validación, un mensaje, un campo o una opción de algo que ya existe | Un test por regla y su borde, y `./init.sh`. La implementa el leader, sin subagente |
-| `medium` | Una pieza nueva o cambiada con lógica propia (un caso de uso, una consulta, un comando, un endpoint, una pantalla), sin flujo que cruce varios componentes ni migración | Los tests de lo que cambia (abajo) y `./init.sh` |
-| `large` | Un flujo nuevo que cruza componentes, una migración o un refactor | Lo mismo, con spec y reviewer |
+El tamaño de un cambio (`trivial`, `small`, `medium` o `large`) y quién lo
+implementa están en `.claude/agents/leader.md` › Tamaño y riesgo. Un cambio
+`trivial` solo pide `./init.sh` (y actualizar el test que compruebe el texto
+que cambia); una `large` añade su spec y el reviewer. Con cualquier tamaño:
 
 - **Tests: uno por regla y su borde** (el valor justo, que pasa, y el
   siguiente, que falla), más el caso que motivó el cambio. Una regla que vale
@@ -41,17 +35,19 @@ el humano. Un cambio `trivial` no es una feature: no entra en la cola
 - **Levantar la app o servicios (contenedores, base de datos, API) y el
   navegador: en ningún tamaño por defecto.** Solo si algo no se puede
   comprobar de otra forma (tests, compilación, lectura del código) y el plan
-  o el spec lo justifica. La excepción: un cambio que crea una pantalla o
-  cambia su aspecto o su interacción se mira en el navegador, con capturas y
-  datos de prueba (`docs/ui-review.md`).
+  o el spec aprobado lo justifica. La excepción: un cambio que crea una
+  pantalla o cambia su aspecto o su interacción se mira siempre en el
+  navegador, con capturas y datos de prueba: lo hace el `ui_reviewer`, en un
+  contexto limpio (`docs/ui-review.md`).
 - **`./init.sh` completo, una vez por feature, al final** (y otra tras
-  arreglar lo que falle o lo que rompa el adversary). Mientras trabajas, solo
-  los tests que tocas. Lo ejecuta quien implementa; en verde, anota qué
-  código comprobó, y quien venga después (leader, reviewer, el cierre) mira
-  `./init.sh --status`, que dice si sigue valiendo. Solo se repite si el
-  código cambió.
+  arreglar lo que falle o lo que rompa el adversary). Mientras trabajas, solo los tests que tocas. Lo
+  ejecuta quien implementa; en verde, anota qué código comprobó, y quien
+  venga después (leader, reviewer, el cierre) mira `./init.sh --status`, que
+  dice si sigue valiendo. Solo se repite si el código cambió, y entonces solo
+  la parte que cambió: tras arreglar la web, no vuelve a pasar la API
+  (`./init.sh --todo` no salta nada).
 
-**Ejemplo del fallo** (de un proyecto real con este harness): una regex y dos
+**Ejemplo del fallo** (de un proyecto real con este arnés): una regex y dos
 topes de longitud, unas 40 líneas, se verificaron con la base de datos en
 Docker, un navegador automatizado en cuatro pantallas y 57 tests de una sola
 regex (todo Unicode y ~87 000 cadenas): ~510k tokens entre todos los agentes.
@@ -80,13 +76,24 @@ aplica: sin interfaz».> Para el navegador, `docs/ui-review.md`.
 
 ## Anti-patrones (no hacer)
 
-Los dos primeros no se rellenan: rigen en todos los proyectos.
+Todos menos el último no se rellenan: rigen en todos los proyectos.
 
+- ❌ «Compila, debería funcionar.» → falta el test de la regla, ejecutado.
+- ❌ Cambiar la aserción de un test para que coincida con un resultado
+  incorrecto. → se corrige el código.
 - ❌ Cambiar o saltar un test del adversary para que pase. → se arregla la
   causa; si pide algo que el plan no pide, decide el humano.
 - ❌ Una propiedad cuyo resultado esperado se calcula con el código que
   prueba. → sale de la regla.
-- ❌ <Práctica que no cuenta como verificación.> → <qué hacer en su lugar>
+- ❌ Silenciar un aviso del compilador o del linter para que pase. → se
+  corrige la causa.
+- ❌ Un test que solo comprueba que no se lanza una excepción. → comprueba el
+  estado que queda.
+- ❌ «Ese error ya estaba antes de mi cambio.» → si no compila o un test
+  falla, nada se da por bueno: se arregla o se reporta.
+- ❌ Marcar la feature como `done` sin pasar `./init.sh`.
+- ❌ <Práctica que no cuenta como verificación en este proyecto.> → <qué hacer
+  en su lugar>
 
 ## Trampas del entorno
 
@@ -97,11 +104,21 @@ Una fila por trampa, con el error literal para que se reconozca al verlo.
 
 | Si haces esto | Pasa esto | Haz esto |
 |---|---|---|
-| <comando o acción que parece correcta> | <error literal o efecto que produce> | <comando o acción correcta> |
+| Lanzar un comando desde una carpeta que no es la raíz del home | `./init.sh` y `./lint.sh` no se encuentran | Sitúate en la raíz del home: todo se lanza desde ahí, y lo de un repositorio de código lleva su carpeta delante (`-C <carpeta>`, `--prefix <carpeta>`) |
+| Encadenar comandos con `&&` en una sola llamada de Bash | El permiso se evalúa sobre la cadena entera, no coincide con ninguna regla de `.claude/settings.json` y pide confirmación | Una llamada por comando; las independientes, en paralelo |
+| Esperar `./init.sh` dentro de un script del REPL (Code Mode) sin darle un timeout | El script muere a los 10 minutos: se corta la espera y se pierde la salida, aunque haya terminado en verde | Lánzalo con un timeout propio de 9 minutos (`.timeout(540000)` detrás del comando): pasado ese tiempo sigue en segundo plano y el script continúa. Cuando acabe, `./init.sh --status` dice si quedó en verde: no lo repitas |
+| Guardar `init.sh`, `lint.sh` o `herdr-feature.sh` con finales de línea de Windows (CRLF) | `$'\r': command not found` y el script no se ejecuta | No toques `.gitattributes`, que fuerza LF en los `.sh` |
+| `playwright-cli run-code` con el código en la línea de comandos | Se queda esperando un permiso | `run-code --filename <archivo>`, con el archivo fuera de los repositorios |
+| Trabajar desde una sesión en la nube | Puede no tener el stack del proyecto: no se compila ni se ejecuta `./init.sh` | Ahí, solo acordar, planificar o escribir un spec; implementar y verificar, en una sesión local |
+| <comando o acción que parece correcta en este proyecto> | <error literal o efecto que produce> | <comando o acción correcta> |
 
 Cuando descubras una trampa nueva, añádela aquí.
 
 ## Verificación final
 
-`./init.sh` debe terminar con `[OK] Entorno listo`: ejecuta `lint.sh` y los
-tests. Si está en rojo, nada se cierra.
+`./init.sh` debe terminar con `[OK] Entorno listo`. Ejecuta a la vez una
+parte por carpeta de código (`CODE_DIRS`, al principio de `init.sh`): su
+`lint.sh` y sus pruebas (la función `pruebas` del mismo bloque), y dice cuánto
+tardó cada bloque. La parte cuyo código (su carpeta, con lo que no tiene
+commit, más `init.sh` y `lint.sh`) no cambió desde su última verificación en
+verde no se repite: la avala esa. Si está en rojo, nada se cierra.

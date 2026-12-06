@@ -3,3 +3,6 @@
 .claude/
 # Configuración de playwright-cli: no describe el proyecto.
 .playwright/
+# Los repositorios de código con su propio git los ignora el .gitignore del
+# home: aquí se vuelven a incluir, una línea por cada uno, por ejemplo !/api
+# (docs/project-setup.md).

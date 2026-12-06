@@ -9,4 +9,4 @@
 
 <!-- Debajo, cuando existen: «Cambios pedidos por el usuario». Las decisiones,
 el plan y el diseño de la feature viven en specs/<name>/plan.md
-(.claude/agents/leader.md). -->
+(skill acordar). -->

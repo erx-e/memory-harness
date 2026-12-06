@@ -5,8 +5,7 @@
 
 > **Plantilla.** Los huecos `<...>` los rellena el leader contigo antes de tu
 > primera feature (`docs/project-setup.md`); al rellenarla se quitan esta nota
-> y el texto que solo explica cómo rellenar. Ejemplo relleno:
-> `docs/example/conventions.md`.
+> y el texto que solo explica cómo rellenar.
 
 ## Estilo <lenguaje>
 
@@ -104,33 +103,34 @@ ya tiene regla» no se rellena: rige en todos los proyectos con pantallas.
   «Sin decidir todavía», con su `Q<n>`.>
 
 El diseño ya tiene regla: antes de planear, construir o revisar una pantalla,
-lee la skill que toque. Son carpetas de `.claude/skills/` que se leen como un
-doc más; si una choca con el plan o el spec, con `AGENTS.md` › El producto,
-con `docs/verification.md` o con el sistema de diseño del proyecto, mandan
-estos. Para el diseño hay dos primordiales, que se leen primero y ganan a las
-demás, cada una en lo suyo: taste-skill e Impeccable, en la dirección de
-arte, la composición y el texto; las de Emil Kowalski, en el movimiento, la
-interacción, el tacto en el teléfono, los saltos de la disposición y los
-datos en el peor caso.
+usa la skill que toque con la herramienta `Skill` (su descripción dice cuándo,
+y solo se ofrecen al trabajar en archivos de la web: su línea `paths`, que
+`docs/project-setup.md` dice cómo ajustar); si una choca con el plan o el spec
+aprobado, con `AGENTS.md` › El producto, con `docs/verification.md` o con el
+sistema de diseño del proyecto, mandan estos. Para el diseño hay dos
+primordiales, que se leen primero y ganan a las demás, cada una en lo suyo:
+taste-skill e Impeccable, en la dirección de arte, la composición y el texto;
+las de Emil Kowalski, en el movimiento, la interacción, el tacto en el
+teléfono, los saltos de la disposición y los datos en el peor caso.
 
-| Para | Skill | Cómo se usa |
-|---|---|---|
-| La dirección de arte y el acabado de toda pantalla: texto llano, un solo sistema, lo real a la vista y movimiento sobrio | `design-taste-frontend/` (taste-skill) | Lee su `SKILL.md` y, de `references/`, las que nombra para lo que la pantalla usa |
-| Planear una pantalla (`shape`), criticarla (`critique`, `audit`) y rematarla (`polish`, `harden`, `adapt`…) | `impeccable/` | Lee su `SKILL.md` y la referencia del comando, en `reference/` |
-| De apoyo: tipografía, composición, texto y los vicios de lo generado | `frontend-design/` | Lee su `SKILL.md` |
-| Elegir estilo, paleta, tipografías, reglas de UX y pautas del stack de la web | `ui-ux-pro-max/` | `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "consulta" --domain ux` (o `--design-system`, o `--stack` con el de la web: `react`, `vue`, `svelte`…). Recomienda; no decide |
-| HTML, CSS y JavaScript de cliente al día: formularios, diálogos, tablas, accesibilidad, fechas y rendimiento | `modern-web-guidance/` | Antes de escribirlos, busca la guía por su nombre (`ls .claude/skills/modern-web-guidance/guides/*/`) y léela, con la general de su carpeta si la hay (`forms/forms.md`). Sin `npx` |
-| El acabado de la interacción y del movimiento: si algo se anima, con qué curva y duración, cómo responde al pulsar, de dónde sale un desplegable | `emil-design-eng/` (Emil Kowalski) | La principal de las de Emil: lee su `SKILL.md` al planear, construir o revisar una pantalla |
-| Construir una animación, o varias que se mueven juntas | `animate/`, `choreograph/` | Lee su `SKILL.md` y su `RECIPES.md` |
-| Lo que se usa con el dedo: arrastrar, deslizar, hojas que suben, y que la web se sienta una app en el teléfono | `gestures/`, `mobile-native/` | Lee su `SKILL.md` en toda pantalla que se toca en el teléfono: todas se miran a 390 px |
-| Una animación que pierde fotogramas | `animation-performance/` | Lee su `SKILL.md` |
-| Revisar el movimiento de un cambio (el reviewer y el adversary) | `review-animations/` | Lee su `SKILL.md` y su `STANDARDS.md`: por defecto señala |
-| Romper una pantalla con los peores datos: nombres larguísimos, listas vacías, cifras enormes (el adversary, y antes quien construye) | `break-ui/` | Lee su `SKILL.md` y su `CATALOG.md`; los datos, como dice abajo |
-| Lo que salta mientras carga la pantalla o al pulsar | `fix-layout-shift/` | Lee su `SKILL.md` y su `CATALOG.md`; su script, como dice abajo |
-| Auditar o podar el movimiento de toda la web | `improve-animations/`, `find-animation-opportunities/`, `remove-animations/` | Son acciones, no features (`.claude/agents/leader.md` › Acciones que no son features). Las dos primeras solo leen y proponen; `remove-animations` solo quita |
-| Elegir una librería | `pick-ui-library/`; `ask-sonner/` si se usa Sonner | Como dice abajo |
-| Convertir las correcciones del humano en reglas | `learn-taste/` | Al cerrar una feature de pantalla. Lo que saca va al sistema de diseño (dentro de una feature o como cambio trivial) o a `lint.sh` (`.claude/agents/leader.md` › Lo que se corrige dos veces), nunca a una skill nueva |
-| Consulta: el nombre de un efecto, los principios de Apple para la web, qué skill usar | `animation-vocabulary/`, `apple-design/`, `ask-emil/` | Lee su `SKILL.md` |
+| Para | Skill |
+|---|---|
+| La dirección de arte y el acabado de toda pantalla: texto llano, un solo sistema, lo real a la vista y movimiento sobrio | `design-taste-frontend` (taste-skill) |
+| Planear una pantalla (`shape`), criticarla (`critique`, `audit`) y rematarla (`polish`, `harden`, `adapt`…) | `impeccable` |
+| De apoyo: tipografía, composición, texto y los vicios de lo generado | `frontend-design` |
+| Elegir estilo, paleta, tipografías, reglas de UX y pautas del stack de la web (recomienda; no decide) | `ui-ux-pro-max` |
+| HTML, CSS y JavaScript de cliente al día: formularios, diálogos, tablas, accesibilidad, fechas y rendimiento | `modern-web-guidance` |
+| El acabado de la interacción y del movimiento: si algo se anima, con qué curva y duración, cómo responde al pulsar, de dónde sale un desplegable | `emil-design-eng` (la principal de las de Emil Kowalski) |
+| Construir una animación, o varias que se mueven juntas | `animate`, `choreograph` |
+| Lo que se usa con el dedo: arrastrar, deslizar, hojas que suben, y que la web se sienta una app en el teléfono (toda pantalla se mira a 390 px) | `gestures`, `mobile-native` |
+| Una animación que pierde fotogramas | `animation-performance` |
+| Revisar el movimiento de un cambio (el reviewer y el adversary) | `review-animations` |
+| Romper una pantalla con los peores datos: nombres larguísimos, listas vacías, cifras enormes (el adversary, y antes quien construye) | `break-ui` |
+| Lo que salta mientras carga la pantalla o al pulsar | `fix-layout-shift` |
+| Auditar o podar el movimiento de toda la web: son investigaciones, no features; las dos primeras solo proponen y `remove-animations` solo quita | `improve-animations`, `find-animation-opportunities`, `remove-animations` |
+| Elegir una librería | `pick-ui-library`; `ask-sonner` si se usa Sonner |
+| Convertir las correcciones del humano en reglas, al cerrar una feature de pantalla: van al sistema de diseño o a `lint.sh`, nunca a una skill nueva | `learn-taste` |
+| Consulta: el nombre de un efecto, los principios de Apple para la web, qué skill usar | `animation-vocabulary`, `apple-design`, `ask-emil` |
 
 De Impeccable, `scripts/impeccable` descarga un binario la primera vez y el
 modo `live` puede lanzar otro agente sin permisos: no se usan sin que el
@@ -171,7 +171,7 @@ se usa.
 
 ## Commits y pull requests
 
-Cuándo se hace commit y cuándo push: `AGENTS.md` › Reglas comunes › Git.
+Cuándo se hace commit y cuándo push: `AGENTS.md` › Cómo se trabaja › Git.
 
 <Cómo se escribe el mensaje de un commit: idioma, forma (imperativo, con o
 sin prefijo), cuántos cambios caben en uno y un ejemplo.>
