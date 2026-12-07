@@ -19,7 +19,7 @@ features en `pending` y **falla** si una pasa de `pending` con ellos; la marca
   tiene, copia los archivos del arnés en su raíz sin pisar nada: lo que ya
   existe (`CLAUDE.md`, `.claude/settings.json`, `.gitignore`) se fusiona
   (paso 10).
-- Los tres scripts se ejecutan: `chmod +x init.sh lint.sh herdr-feature.sh` si
+- Conserva los enlaces simbólicos al copiar. Los scripts se ejecutan: `chmod +x init.sh lint.sh herdr-feature.sh codex-home.sh arnes/agentes/*` si
   la copia perdió el permiso. Los `.sh` van con finales de línea LF
   (`.gitattributes`).
 - En `feature_list.json`, `project` y `description`.
@@ -41,6 +41,29 @@ leen de ahí.
   del arnés y los docs, que sí.
 
 `./init.sh --check` falla si una carpeta de la lista no existe.
+
+### Instrucciones y skills de cada repositorio
+
+Añade al mapa del home la carpeta, el propósito y el origen de cada repo.
+Versiona en cada hijo su `AGENTS.md`, con las instrucciones de su área.
+La web puede enlazar su `DESIGN.md`, y la API sus guías de contratos y tests.
+Para una skill local, elige un nombre único y conserva con ella sus scripts y
+referencias. En un proyecto con un hijo `api/`, una única fuente es
+`api/.agents/skills/proyecto-api/SKILL.md`. Añade los enlaces relativos donde
+se deba descubrir desde otra sesión:
+
+```bash
+mkdir -p api/.claude/skills .agents/skills .claude/skills
+ln -s ../../.agents/skills/proyecto-api api/.claude/skills/proyecto-api
+ln -s ../../api/.agents/skills/proyecto-api .agents/skills/proyecto-api
+ln -s ../../api/.agents/skills/proyecto-api .claude/skills/proyecto-api
+```
+
+Aplica la misma distribución a una skill propia de la web. Comprueba el
+destino con `test -f .agents/skills/proyecto-api/SKILL.md`. Versiona el
+origen en el hijo y los enlaces comunes en el home. Los futuros worktrees
+toman la guía del commit del hijo en `main`. Los clientes sin catálogo leen
+la ruta de la skill desde el mapa. Para una tarea de los dos repos, abre ambas.
 
 ## 3. El producto
 
@@ -136,8 +159,7 @@ aprobado del humano al lanzar.
 
 ## 8. Los `paths` de las skills de diseño
 
-Cada skill de diseño lleva `paths: ["**/*.{html,css,scss,jsx,tsx,vue,svelte,astro}"]`:
-solo se ofrece al trabajar en archivos de la web. Si la web vive en una
+En Claude, el campo `paths` de las skills de diseño limita su activación a archivos web. En otros clientes el rol elige las skills por la descripción del encargo y la guía de área. Si la web vive en una
 carpeta, cámbialo por ella en todas:
 
 ```bash
@@ -171,9 +193,10 @@ Si el proyecto ya tiene alguno de estos archivos, no se pisa:
 
 ## 11. Comprobar
 
+Revisa los permisos de cada cliente habilitado, incluidos los secretos propios
+del proyecto. Para Codex, sigue [Permisos](permisos-codex.md). Para habilitar
+otro cliente, sigue [El arnés](arnes.md).
+
 1. `./init.sh --check`, `./init.sh --status` y `./init.sh`, en verde.
-2. Una sesión nueva (los agentes, las skills y los permisos se cargan al
-   abrirla): `/skills` lista `acordar`, `lanzar`, `construir` e `integrar`;
-   `git push` pregunta en pantalla; leer un `.env` se niega; escribir en una
-   carpeta de código desde el home se bloquea.
+2. Abre una sesión nueva con `./codex-home.sh`. Revisa que el selector de skills incluya `acordar`, `lanzar`, `construir` e `integrar`. Ejecuta `python3 tests/codex-permisos.py` para verificar el perfil. Si habilitas Claude, comprueba también sus permisos y sus skills en una sesión nueva.
 3. Commit en el home. El push, con el aprobado del humano.

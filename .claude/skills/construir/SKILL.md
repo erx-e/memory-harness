@@ -12,7 +12,7 @@ no decidió cambia el resultado, para y avisa al home.
 
 Pon la feature `in_progress` y su tamaño en `progress/current.md`. Si ya había
 «Avance», sigue desde ahí (`git status` en el home y en cada repositorio de
-código).
+código). Abre las instrucciones y las skills locales del área afectada antes de implementar.
 
 ## 2. Implementar
 
@@ -31,8 +31,12 @@ tests no se cambian. Otra ronda solo si el arreglo cambió una interfaz pública
 **ui_reviewer**, como mucho dos rondas; la segunda mira solo lo arreglado.
 
 **large o sensible:** el **reviewer** (hasta tres rondas). Si es sensible,
-además `/security-review` sobre el diff, y en una large `/code-review high`: lo
-que encuentren se arregla o se responde con su razón.
+revisa también la seguridad del diff. Para una large revisa en profundidad el
+código. En Claude usa `/security-review` y `/code-review high`. En Codex u otro
+cliente encarga cada revisión al reviewer con contexto nuevo: para seguridad,
+revisa autorizaciones, límites de acceso y exposición de datos; para código,
+regresiones y criterios de aceptación. Anota la evidencia y cómo se resolvió
+cada hallazgo.
 
 ## 4. Verificar y entregar
 
@@ -50,7 +54,7 @@ que encuentren se arregla o se responde con su razón.
    - **Qué no cubren las pruebas:** lo que solo verá él (un texto, un caso real).
    - **Riesgo** (bajo, medio o alto, y por qué) y **cómo se revierte**.
    - **Reglas que el plan no pedía** y lo que quedó fuera.
-   Termina con: «Escribe `/integrar <id>` para integrarla, o pídeme cambios».
+   Indica cómo aprobar la entrega desde el home: `$integrar <id>` en Codex, `/integrar <id>` en Claude.
 4. Deja en `progress/current.md` el estado y «Para quien siga»: la sesión que
    integre o haga los cambios pedidos empieza desde disco.
 
@@ -62,5 +66,5 @@ lógica, vuelve al paso 3; si no, al 4.
 ## Integrar (cuando el home dice «integra <id>»)
 
 Trae `main` a tu rama en cada repo, `./init.sh` si cambió algo, y
-`./init.sh --close <id>` (se niega sin la huella y, si tocó rutas sensibles, sin
+para una feature numérica, `./init.sh --close <id>` (se niega sin la huella y, si tocó rutas sensibles, sin
 el `APPROVED` del reviewer). Commit del cierre y avisa al home.

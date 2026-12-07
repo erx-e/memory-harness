@@ -21,7 +21,7 @@ puede pedirlo cuando quiera con `/in-your-own-words`.
 
 En el código y en los docs, y en lo que dependa de una norma o de un servicio
 de fuera, en sus fuentes oficiales: se investiga antes de preguntar y lo no
-oficial se marca como tal. Para una búsqueda ancha, un `Explore`.
+oficial se marca como tal. Para una búsqueda ancha usa un agente de exploración del cliente.
 
 Si él dice «más profundo», contesta tú antes de devolverle nada: (1) qué haría
 el mejor profesional del oficio que él no pide (lo que hace, no cómo habla);

@@ -2,7 +2,9 @@
 
 > Lo cargan la sesión principal y cada subagente. Lo de un solo rol está en
 > su definición (`.claude/agents/<rol>.md`); los procedimientos, en las skills
-> (`.claude/skills/<nombre>/`).
+> (`.claude/skills/<nombre>/`). El coordinador consulta `.claude/agents/leader.md`.
+> Un agente delegado lee el cuerpo de su rol. El cliente que abre la sesión
+> adapta estos mismos roles y las skills a su formato.
 
 ## El producto
 
@@ -60,6 +62,13 @@ sesiones. El código vive en las carpetas de `CODE_DIRS`, al principio de
 es parte de este. Los comandos de git sobre un repositorio de código llevan
 `-C <carpeta>`.
 
+Antes de cambiar una carpeta de código, abre su `AGENTS.md` y las skills
+locales que corresponden al encargo. Cada repositorio hijo mantiene sus
+instrucciones junto al código. Para un cambio transversal se consultan las
+guías de todos los repos afectados. El mapa, el plan y los acuerdos comunes
+viven en el home. El alta de repositorios, skills y agentes está en
+[Preparar el proyecto](docs/project-setup.md) y [El arnés](docs/arnes.md).
+
 | Archivo | Qué es |
 |---|---|
 | `feature_list.json` | La cola de features. Cuando crece, se lee y se edita por su entrada (`"id": <n>,`), nunca entera |
@@ -74,7 +83,7 @@ es parte de este. Los comandos de git sobre un repositorio de código llevan
 | `docs/project-setup.md` | Preparar el proyecto, una sola vez |
 | `docs/herdr.md`, `docs/ui-review.md`, `docs/graphify.md` | Guías puntuales: las copias, mirar una pantalla y el grafo del código |
 | `init.sh`, `lint.sh` | `./init.sh`: verificación completa, con las carpetas de código a la vez y sin repetir la que no cambió desde su última en verde; `--todo`: sin saltar nada; `--status`: el estado; `--check`: solo validaciones; `--close <id>`: cierra la feature |
-| `herdr-feature.sh` | Crear y cerrar copias |
+| `herdr-feature.sh`, `arnes/agentes/` | Registro de clientes y lanzamiento de cada copia en Herdr |
 
 ## Los cinco controles duros
 
@@ -83,9 +92,9 @@ aplícala con criterio, y si no encaja con lo que tienes delante, dilo.
 
 | Control | Qué lo impone |
 |---|---|
-| (a) Los secretos no se leen | `deny` en `.claude/settings.json` |
-| (b) El push y la integración en `main`, solo con el aprobado del humano | Reglas `ask` y `.claude/hooks/guardas.py` (la pregunta sale en su pantalla); integrar lo empieza él con `/integrar <id>` |
-| (c) En el home no se escribe código; una copia no hace push | `.claude/hooks/guardas.py` |
+| (a) Los secretos no se leen | Permisos del cliente elegido (guía de Codex en `docs/permisos-codex.md`, configuración de Claude en `.claude/settings.json`) |
+| (b) El push y la integración en `main`, solo con el aprobado del humano | Aprobación directa del humano en el home al invocar la skill `integrar`; permisos efectivos del cliente |
+| (c) En el home no se escribe código; una copia no hace push | Perfil de Codex; en Claude, `.claude/hooks/guardas.py` |
 | (d) Nada se entrega sin `./init.sh` en verde | La huella de `./init.sh` (`.claude/state/`, que solo escriben los scripts); `--close` y `herdr-feature.sh --cerrar` se niegan sin ella |
 | (e) Lo sensible (El producto › Qué es sensible) espera el aprobado del humano | `herdr-feature.sh` no lanza un plan «Sensible: sí» sin su línea «Aprobado por el humano»; `--close` exige el `APPROVED` del reviewer si el cambio toca rutas sensibles (`SENSIBLES`, en `init.sh`) |
 
@@ -107,8 +116,9 @@ Si un control te frena, no lo esquives: corrige la causa o para y dilo.
   con su aprobado.
 - **Repositorio limpio:** sin temporales ni salidas de debug; cada TODO cita
   `F-<id>`, `D<n>` o `Q<n>` (lo comprueba `lint.sh`).
-- **Herramientas abiertas.** Usa las skills del proyecto con la herramienta
-  `Skill`, y Code Mode cuando agrupe trabajo.
+- **Herramientas abiertas.** Abre la skill desde el catálogo del cliente o por su
+  `SKILL.md`. En Claude se usa `Skill`; en Codex, `$nombre`. Agrupa las
+  operaciones independientes cuando el cliente lo permita.
 - **Ante un tropiezo con el arnés,** primero se quita una restricción; una
   regla nueva entra solo si sustituye a otra.
 - **Cita las features como `F-<id>`** (`F-12`, o `F-12 (export_csv)`).

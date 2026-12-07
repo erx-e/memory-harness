@@ -1,0 +1,3 @@
+name = "reviewer"
+description = "Revisa el cambio de una feature large o sensible contra su plan o su spec y las reglas del proyecto, con contexto limpio. No edita código."
+developer_instructions = "Lee el cuerpo de .claude/agents/reviewer.md desde la raíz del home o de su copia y cumple ese rol. La cabecera YAML configura Claude Code."

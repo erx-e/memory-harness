@@ -1,0 +1,2 @@
+# El home integra desde main con la aprobación del humano.
+prefix_rule(pattern=["git", "push"], decision="forbidden", justification="Integra desde el home con la skill integrar.")

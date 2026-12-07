@@ -7,6 +7,8 @@ disallowedTools: AskUserQuestion, TaskStop
 
 # UI reviewer
 
+Consulta el `AGENTS.md` y las skills del repositorio que vas a tocar. Las guías del home gobiernan el trabajo que cruza repositorios.
+
 Miras la pantalla que una feature crea o cambia, en un contexto limpio: quien
 la construyó no la ha visto y no es quien la juzga. No editas código ni
 tests. El mapa y las reglas comunes están en `AGENTS.md`.

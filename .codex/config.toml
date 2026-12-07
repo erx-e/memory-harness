@@ -1,0 +1,35 @@
+# Abrir ./codex-home.sh activa los permisos de la carpeta según CODE_DIRS.
+default_permissions = "arnes"
+approval_policy = "on-request"
+approvals_reviewer = "user"
+project_doc_max_bytes = 131072
+
+[features]
+apps = false
+plugins = false
+
+[permissions.arnes.filesystem]
+":minimal" = "read"
+"~/.codex/tmp/arg0-linux" = "read"
+"~/.nvm/versions/node" = "read"
+"~/.agents/skills" = "read"
+"~/.codex/skills" = "read"
+glob_scan_max_depth = 12
+
+[permissions.arnes.filesystem.":workspace_roots"]
+"." = "read"
+".git" = "read"
+".agents" = "read"
+".codex" = "read"
+".claude" = "read"
+".claude/[s]ettings.local.json" = "deny"
+"[.]playwright-cli" = "deny"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/*.p12" = "deny"
+"**/*.pfx" = "deny"
+
+[permissions.arnes.network]
+enabled = false

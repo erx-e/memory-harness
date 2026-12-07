@@ -18,8 +18,7 @@ Lo propio de este proyecto:
   (`docs/herdr.md`).
 - **Comprueba que tu mensaje llegó:** si la pantalla
   de la otra sesión está en el panel de un subagente, el texto de
-  `hc.exe send` se pierde. Después de enviar, mira con `hc.exe read <t>` o
-  en su transcripción (`~/.claude/projects/<carpeta>/*.jsonl`) que llegó.
+  `hc.exe send` se pierde. Después de enviar, mira con `hc.exe read <t>` que llegó.
 
 ---
 

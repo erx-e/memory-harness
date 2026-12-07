@@ -24,7 +24,7 @@ Si la siguiente `ready` no cabe, lanza la primera que sí y dilo.
 
 1. Commit en el home de lo que la copia necesita (el plan, el spec, la cola):
    el script se niega si falta.
-2. `./herdr-feature.sh <id> "<tarea>"`. La tarea dice qué construir y con qué
+2. `./herdr-feature.sh <id> "<tarea>"` abre Codex por defecto. Para elegir otro cliente consulta `./herdr-feature.sh --listar-agentes` y usa `--agent <cliente>` antes del id. La tarea dice qué construir y con qué
    skill, por ejemplo: «Construye F-<id> (<name>) según
    specs/<name>/plan.md, con la skill construir». En un cambio
    trivial: qué, dónde y cómo queda. El script crea
@@ -33,5 +33,5 @@ Si la siguiente `ready` no cabe, lanza la primera que sí y dilo.
    Herdr.
 3. Dile al humano qué lanzaste y por qué esa.
 
-Si la cuota de 5 horas pasa del 90 %, no lances: dile cuánto queda y cuándo se
+Si la cuota de Claude de 5 horas pasa del 90 %, no lances más trabajo con Claude: dile cuánto queda y cuándo se
 renueva.

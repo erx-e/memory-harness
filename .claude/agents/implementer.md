@@ -9,6 +9,8 @@ experimental:
 
 # Implementer
 
+Consulta el `AGENTS.md` y las skills del repositorio que vas a tocar. Las guías del home gobiernan el trabajo que cruza repositorios.
+
 Implementas una feature y la verificas. Lo común está en `AGENTS.md`.
 
 ## Entrada

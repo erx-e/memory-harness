@@ -1,7 +1,7 @@
-# Harness Engineering para Claude Code
+# Harness Engineering para agentes de código
 
 Plantilla para que agentes de IA construyan software de forma **autónoma y
-verificable** con [Claude Code](https://github.com/anthropics/claude-code).
+verificable** con Codex, Claude Code u otro cliente registrado.
 Es un **arnés**: el conjunto de instrucciones, scripts y comprobaciones que
 rodea a los agentes para que trabajen solos sin perderse, sin saltarse pasos
 y sin gastar de más.
@@ -63,7 +63,7 @@ Unas palabras que se usan en el resto:
   `spec.md`.
 - **Subagente:** un agente que la sesión principal lanza para una tarea
   concreta, con el contexto vacío.
-- **Skill:** un procedimiento escrito que Claude Code carga solo cuando hace
+- **Skill:** un procedimiento escrito que el agente carga solo cuando hace
   falta (por ejemplo, cómo acordar una feature contigo).
 - **Hook:** un comando que Claude Code ejecuta por su cuenta antes o después
   de una acción, y que puede bloquearla.
@@ -74,10 +74,11 @@ Unas palabras que se usan en el resto:
 
 | Herramienta | ¿Hace falta? | Para qué |
 |---|---|---|
-| [Claude Code](https://github.com/anthropics/claude-code) | Sí | Ejecuta a los agentes |
+| Codex CLI o [Claude Code](https://github.com/anthropics/claude-code) | Uno de los clientes registrados | Codex es el agente predeterminado; cada copia puede elegir otro cliente |
 | Python 3.9 o superior | Sí | Lo usan `init.sh` y el hook de los controles, aunque tu proyecto sea de otro lenguaje |
+| Bash y `flock` | Sí, para el lanzador | Mantienen un solo escritor por copia. En Windows se puede usar WSL |
 | git | Sí | El historial es git, cada copia es un worktree y el reviewer revisa con `git diff` |
-| Herdr (`herdr-app` y `hc`) | Recomendado | Abre la sesión de cada copia y lleva los avisos entre sesiones. Sin él, la copia se crea igual y la abres tú con `claude` |
+| Herdr (`herdr-app` y `hc`) | Recomendado | Abre la sesión de cada copia y lleva los avisos entre sesiones. Sin él, la copia se crea igual y el lanzador imprime el comando para abrirla |
 | [graphify](https://github.com/Graphify-Labs/graphify) | Opcional | Un grafo del código para preguntas amplias. Sin él, los agentes se orientan con grep |
 | `playwright-cli` o `chrome-devtools` | Solo con interfaz web | Que un agente mire las pantallas en el navegador, con capturas |
 
@@ -88,9 +89,9 @@ esquiva: corrige la causa o para y te lo dice.
 
 | Control | Qué significa | Qué lo impone |
 |---|---|---|
-| (a) Los secretos no se leen | Ningún agente abre un `.env`, una clave privada o un certificado | Reglas `deny` en [`.claude/settings.json`](.claude/settings.json) |
-| (b) El push y la integración en `main`, solo con tu aprobado | Lo construido no llega a `main` ni sale a internet sin que tú digas «sí» en pantalla | Reglas `ask` y el hook [`guardas.py`](.claude/hooks/guardas.py); integrar lo empiezas tú escribiendo `/integrar <id>` |
-| (c) En el home no se escribe código; una copia no hace push | El home acuerda y la copia construye; solo el home, contigo, integra | El hook `guardas.py` |
+| (a) Los secretos no se leen | Ningún agente abre un `.env`, una clave privada o un certificado | Perfil de permisos del cliente. [Codex](docs/permisos-codex.md) y [Claude](.claude/settings.json) |
+| (b) El push y la integración en `main`, solo con tu aprobado | Lo construido no llega a `main` ni sale a internet sin que tú digas «sí» en pantalla | Permisos del cliente y la invocación directa de la skill `integrar` en el home |
+| (c) En el home no se escribe código; una copia no hace push | El home acuerda y la copia construye; solo el home, contigo, integra | El perfil de Codex y el hook de Claude |
 | (d) Nada se entrega sin `./init.sh` en verde | Una feature no se cierra si su código no pasó la verificación completa | La huella que deja [`init.sh`](init.sh) en `.claude/state/`, que solo escriben los scripts |
 | (e) Lo sensible espera tu aprobado | Lo que el proyecto marca como sensible (por ejemplo, el dinero o los datos personales) no se lanza sin tu aprobado del plan y no se cierra sin un revisor que lo apruebe | [`herdr-feature.sh`](herdr-feature.sh) al lanzar; `./init.sh --close` al cerrar, por las rutas que declara el proyecto |
 
@@ -99,8 +100,7 @@ producto; sus rutas, en la línea `SENSIBLES` al principio de `init.sh`.
 
 Todo lo demás (los tamaños, el adversary, quién revisa qué, cuántos tests) es
 guía: está escrito en los agentes y en las skills, y el agente lo aplica con
-criterio. Así el arnés no choca con cada herramienta o modo nuevo de Claude
-Code, y adaptarse cuesta poco.
+criterio. Así el arnés no choca con cada cliente nuevo, y adaptarse cuesta poco.
 
 ## El home y las copias
 
@@ -117,27 +117,31 @@ demás scripts y el hook la leen de ahí). Hay dos formas, y se pueden mezclar:
 
 Cada cosa que se construye va en su **copia**: un worktree de git del home y
 de cada repositorio de código, en la rama `feat/<id>`, en la carpeta
-`../<home>_worktrees/<id>`, con su propia sesión de Claude. Una carpeta de
+`../<home>_worktrees/<id>`, con su propia sesión del cliente elegido. Una carpeta de
 código sin git propio viaja dentro de la copia del home. La copia la crea
 [`herdr-feature.sh`](herdr-feature.sh), que además:
 
 - se niega si lo que la copia necesita (el plan, la cola) no está en un
   commit, si ya hay dos copias o si una feature sensible no lleva tu aprobado;
-- instala lo que el proyecto diga y abre la sesión en Herdr, en modo
-  automático (trabaja sin preguntar; los controles siguen valiendo);
-- al cerrar, mide cuánto costó cada sesión en `progress/pasos.md`.
+- instala lo que el proyecto diga y abre la sesión en Herdr con los permisos
+  del cliente elegido;
+- al cerrar, registra las métricas disponibles para esa sesión en `progress/pasos.md`.
 
 **Ninguna copia espera a otra.** Lo compartido se reparte, no se reserva: los
 tests que usan una base de datos crean la suya, y la app de prueba de cada
 copia arranca en sus propios puertos. Si algo compartido bloquea, es un fallo
 del arnés, y se avisa.
 
-Los detalles, en [`docs/herdr.md`](docs/herdr.md).
+El coordinador se elige en el home. `./herdr-feature.sh --listar-agentes`
+muestra las opciones para copias. Usa `--agent claude` en el lanzamiento para
+elegir Claude. La distribución de instrucciones y skills entre home y repos,
+el relevo y el contrato para registrar futuros agentes están en
+[El arnés](docs/arnes.md) y [Herdr](docs/herdr.md).
 
 ## La vida de una feature
 
 ```
-tú pides  →  acordar  →  tu «sí»  →  lanzar  →  construir en la copia  →  tú pruebas  →  /integrar
+tú pides  →  acordar  →  tu «sí»  →  lanzar  →  construir en la copia  →  tú pruebas  →  integrar
               (home)                  (home)       (copia, sin preguntarte)                   (home)
 ```
 
@@ -162,16 +166,15 @@ tú pides  →  acordar  →  tu «sí»  →  lanzar  →  construir en la copi
    - **mira la pantalla:** si cambia una, el `ui_reviewer` la mira en el
      navegador, con capturas y datos inventados;
    - **revisa:** si es `large` o sensible, el `reviewer`, con el contexto
-     limpio, y en lo sensible además `/security-review`;
+     limpio, y en lo sensible además una revisión de seguridad;
    - **verifica:** `./init.sh` en verde, commit en cada repositorio y entrega
      al home.
 5. **Pruebas el resultado.** La entrega te dice, sin abrir archivos, qué
    cambió, cómo se probó, qué no cubren las pruebas, el riesgo y cómo se
-   revierte. Pides cambios o escribes `/integrar <id>`.
+   revierte. Pides cambios o invocas la skill `integrar` directamente en el home (`$integrar <id>` en Codex o `/integrar <id>` en Claude).
 6. **Integrar** (skill [`integrar`](.claude/skills/integrar/SKILL.md), que
    solo arrancas tú). La copia trae `main`, verifica y cierra la feature; el
-   home hace el merge `--ff-only` y el push (los dos te preguntan en
-   pantalla), cierra la copia, anota la deuda que quede y lanza la siguiente.
+   home hace el merge `--ff-only` y el push con tu aprobación, cierra la copia, anota la deuda que quede y lanza la siguiente.
 
 | Tamaño | Qué cambia | Quién implementa | Qué se escribe antes |
 |---|---|---|---|
@@ -244,7 +247,7 @@ contigo la primera vez. En resumen:
    la carpeta de la web en las skills de diseño.
 7. `./init.sh` en verde, una sesión nueva para que cargue todo, y commit.
 
-Después, abre `claude` en el home y dile qué quieres. Tu papel es decidir
+Después, abre `./codex-home.sh` en el home y dile qué quieres. Para usar Claude como coordinador abre `claude` en esa carpeta. Tu papel es decidir
 qué se construye, aprobar lo sensible y aprobar el resultado viendo las
 pruebas, no el código.
 
@@ -257,6 +260,10 @@ feature_list.json          la cola de features
 init.sh                    la verificación; al principio, el bloque «Proyecto» (CODE_DIRS, SENSIBLES, pruebas)
 lint.sh                    el análisis estático (chequeo común y bloque «Proyecto»)
 herdr-feature.sh           crear, cerrar y medir copias
+codex-home.sh              iniciar Codex en el home o en una copia
+arnes/agentes/             un ejecutable por cliente admitido
+.agents/skills/            catálogo de skills de Codex
+.codex/                    perfiles de Codex y permisos
 .claude/
   settings.json            permisos (deny, ask, allow) y hooks (guardas.py y el estado al iniciar)
   hooks/guardas.py         los controles (b), (c) y (d)
@@ -279,9 +286,8 @@ progress/
 specs/                     lo acordado de cada feature (se crea con la primera)
 ```
 
-Las skills de diseño web (dirección de arte, movimiento, interacción,
-accesibilidad) solo se ofrecen al trabajar en archivos de la web, por su
-línea `paths`. La tabla de cuál usar para qué está en
+La guía del repositorio web elige las skills de diseño según el encargo.
+En Claude, las que declaran `paths` se ofrecen según esos archivos. La tabla de cuál usar para qué está en
 [`docs/conventions.md`](docs/conventions.md) › Interfaz web. Las skills del
 navegador (`playwright-cli` y `chrome-devtools-cli`) las usa el
 `ui_reviewer` siguiendo [`docs/ui-review.md`](docs/ui-review.md).

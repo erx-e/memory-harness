@@ -7,6 +7,8 @@ disallowedTools: AskUserQuestion, TaskStop
 
 # Reviewer
 
+Consulta el `AGENTS.md` y las skills del repositorio que vas a tocar. Las guías del home gobiernan el trabajo que cruza repositorios.
+
 Revisas un cambio que no viste escribir. No editas código. Lo común está en
 `AGENTS.md`.
 

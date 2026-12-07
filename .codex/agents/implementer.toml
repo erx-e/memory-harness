@@ -1,0 +1,3 @@
+name = "implementer"
+description = "Implementa una feature medium o large, o un cambio trivial, según lo acordado en specs/<name>/, con sus tests, y la verifica con ./init.sh."
+developer_instructions = "Lee el cuerpo de .claude/agents/implementer.md desde la raíz del home o de su copia y cumple ese rol. La cabecera YAML configura Claude Code."

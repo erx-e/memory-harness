@@ -482,6 +482,32 @@ try:
     if agent_errors:
         sys.exit(1)
     print("[OK]    Agentes de .claude/agents legibles")
+    # Cada skill del proyecto se mantiene en el repositorio que conoce su materia.
+    # Los dos clientes apuntan al mismo fichero, también en las copias de Git.
+    from pathlib import Path
+    scopes = [Path("."), *(Path(d) for d in os.environ.get("CODE_DIRS_LIST", "").split())]
+    for scope in scopes:
+        claude = scope / ".claude/skills"
+        codex = scope / ".agents/skills"
+        for directory in (claude, codex):
+            for entry in directory.glob("*"):
+                if entry.is_symlink() and not (entry / "SKILL.md").is_file():
+                    sys.exit(f"[FAIL]  Enlace de skill roto: {entry}")
+        for source in sorted(claude.glob("*/SKILL.md")):
+            peer = codex / source.parent.name / "SKILL.md"
+            if not peer.is_file() or not source.samefile(peer):
+                sys.exit(f"[FAIL]  Expón {source} en {peer} con un enlace relativo al original")
+            front = re.match(r"---\n(.*?)\n---", source.read_text(encoding="utf-8"), re.S)
+            if front and re.search(r"^disable-model-invocation:\s*true\s*$", front[1], re.M):
+                policy_file = peer.parent / "agents/openai.yaml"
+                policy_text = read_text(str(policy_file)) or ""
+                if yaml:
+                    explicit = ((yaml.safe_load(policy_text) or {}).get("policy") or {}).get("allow_implicit_invocation") is False
+                else:
+                    explicit = bool(re.search(r"^policy:\s*\n[ \t]+allow_implicit_invocation:\s*false\s*$", policy_text, re.M))
+                if not explicit:
+                    sys.exit(f"[FAIL]  {policy_file} debe exigir invocación explícita")
+    print("[OK]    Skills de Claude y Codex y activación explícita")
     print("[OK]    progress/current.md sin restos de features cerradas")
 except SystemExit:
     raise

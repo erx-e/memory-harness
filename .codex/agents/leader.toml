@@ -1,0 +1,3 @@
+name = "leader"
+description = "Sesión principal. En el home acuerda con el humano y lanza copias; en una copia construye la feature que trae su tarea y la entrega al home."
+developer_instructions = "Lee el cuerpo de .claude/agents/leader.md desde la raíz del home o de su copia y cumple ese rol. La cabecera YAML configura Claude Code."

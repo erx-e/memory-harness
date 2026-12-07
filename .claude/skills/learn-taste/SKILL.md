@@ -23,7 +23,7 @@ It does ONE thing: write rules. It never changes component code, and it never ad
 
 ### Phase 1: Collect corrections
 
-Read the current conversation from the first turn. If the user names earlier sessions and you can read their transcripts (Claude Code stores them as JSONL under `~/.claude/projects/<project>/`), read those too.
+Read the current conversation from the first turn. If the user names earlier sessions, read their project handoffs or the transcripts they provide.
 
 Explicit corrections are the minority. Look for all five signals:
 
