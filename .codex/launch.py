@@ -7,6 +7,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from hook_trust import hook_args
+
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.10 en la distribución WSL del proyecto.
@@ -102,7 +104,7 @@ def policy(root, tmpdir, home=None):
     return profile
 
 
-def confirm_profile(args, root):
+def confirm_profile(args, root, herdr_copy=False):
     # sandbox_mode en una capa antigua puede ganar a default_permissions. Se
     # comprueba la política que recibiría una sesión, sin invocar al modelo.
     data = subprocess.check_output(["codex", *args, "debug", "prompt-input", "perfil"], text=True)
@@ -113,6 +115,10 @@ def confirm_profile(args, root):
             if not match:
                 continue
             profile = ET.fromstring(match.group())
+            if herdr_copy:
+                if profile.get("type") == "disabled" and profile.find("file_system[@type='unrestricted']") is not None:
+                    return
+                raise ValueError("Codex no aplicó el acceso total de Herdr.")
             entries = {(entry.findtext("path"), entry.get("access"))
                        for entry in profile.findall("file_system/entry")}
             expected = {(str(root / ".claude"), "read")}
@@ -122,9 +128,16 @@ def confirm_profile(args, root):
 
 
 def main():
-    if len(sys.argv) > 2:
-        sys.exit('Uso: ./codex-home.sh ["tarea"]')
     root = Path.cwd()
+    prompt = sys.argv[1:]
+    herdr_copy = len(prompt) == 3 and prompt[0] == "--herdr-copy"
+    if herdr_copy:
+        _, identifier, task = prompt
+        if not (root / ".git").is_file() or git(root, "branch", "--show-current") != "feat/" + identifier:
+            raise ValueError("El acceso total de Herdr requiere una copia en la rama de la tarea.")
+        prompt = [task]
+    elif len(prompt) > 1:
+        sys.exit('Uso: ./codex-home.sh ["tarea"]')
     with tempfile.TemporaryDirectory(prefix="arnes-codex-") as scratch:
         tmpdir = Path(scratch)
         profile = policy(root, tmpdir)
@@ -137,9 +150,13 @@ def main():
                     shell_env[f"GIT_{role}_{field.upper()}"] = value
         env_policy = {"inherit": "core", "ignore_default_excludes": False, "set": shell_env,
                       "include_only": ["PATH", "HOME", "USER", "LANG", "LC_*", "TERM", *shell_env]}
-        args = ["-c", "permissions.arnes-sesion=" + toml(profile),
-                "-c", 'default_permissions="arnes-sesion"', "-c", 'approvals_reviewer="user"',
-                "-c", 'approval_policy="on-request"', "-c", "features.apps=false",
+        if herdr_copy:
+            args = ["--dangerously-bypass-approvals-and-sandbox"]
+        else:
+            args = ["-c", "permissions.arnes-sesion=" + toml(profile),
+                    "-c", 'default_permissions="arnes-sesion"', "-c", 'approvals_reviewer="user"',
+                    "-c", 'approval_policy="on-request"']
+        args += ["-c", "features.apps=false",
                 "-c", "features.plugins=false", "-c", "project_doc_max_bytes=131072",
                 "-c", "shell_environment_policy=" + toml(env_policy)]
         # Los MCP configurados por el usuario se ejecutan fuera del sandbox.
@@ -149,9 +166,10 @@ def main():
             if not re.fullmatch(r"[A-Za-z0-9_-]+", server["name"]):
                 raise ValueError("Nombre MCP no admitido para desactivar el servidor.")
             args += ["-c", f"mcp_servers.{server['name']}.enabled=false"]
-        confirm_profile(args, root)
+        args += hook_args(root, args)
+        confirm_profile(args, root, herdr_copy)
         # El hijo debe seguir en primer plano para Herdr; al salir se limpia su TMPDIR.
-        return subprocess.call(["codex", "--strict-config", "--no-daemon", *args, "--", *sys.argv[1:]])
+        return subprocess.call(["codex", "--strict-config", "--no-daemon", *args, "--", *prompt])
 
 
 if __name__ == "__main__":

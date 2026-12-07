@@ -27,7 +27,7 @@ features en `pending` y **falla** si una pasa de `pending` con ellos; la marca
 ## 2. La lista de carpetas de código
 
 Va en una sola línea al principio de `init.sh`: `CODE_DIRS=(api web)`. Es la
-única lista: `lint.sh`, `herdr-feature.sh` y `.claude/hooks/guardas.py` la
+única lista: `lint.sh`, `herdr-feature.sh` y `arnes/hooks/politica.py` la
 leen de ahí.
 
 - **Una carpeta con su propio `.git`** es un repositorio aparte: la copia de
@@ -37,7 +37,7 @@ leen de ahí.
 - **Una carpeta sin `.git`** es parte del home (el código vive en el mismo
   repositorio que el arnés) y viaja con la copia del home.
 - El código va siempre en carpetas, nunca suelto en la raíz: así
-  `guardas.py` distingue el código, que el home no escribe (control (c)),
+  La política compartida distingue el código, que el home no escribe (control (c)),
   del arnés y los docs, que sí.
 
 `./init.sh --check` falla si una carpeta de la lista no existe.
@@ -179,11 +179,11 @@ está: se abre con `claude` en esa carpeta.
 
 Si el proyecto ya tiene alguno de estos archivos, no se pisa:
 
-- **`.claude/settings.json`:** las listas `deny`, `ask` y `allow` se unen,
-  sin repetir; el hook de `guardas.py` se añade a `PreToolUse` y el de inicio
-  a `SessionStart`, junto a los que ya hubiera; `env` se une. Si ya tenía
-  otro `agent`, decide el humano. Comprueba después que el JSON se lee
-  (`python3 -m json.tool .claude/settings.json`).
+- **Configuración de los agentes.** Conserva las listas `deny`, `ask`, `allow`
+  y `env` de Claude. Si hay hooks de proyecto, incorpora sus comprobaciones al
+  registro común antes de generar los archivos de ambos clientes. Revisa el
+  diff y comprueba que el registro recoge cada operación anterior. Si el
+  proyecto ya define otro `agent`, el humano elige el coordinador.
 - **`CLAUDE.md`:** se le añaden las líneas de la plantilla (la sesión es el
   `leader`; `@AGENTS.md`). Lo que traía, si es una regla del código, va a
   `docs/architecture.md` o a `docs/conventions.md`; si es del producto, a

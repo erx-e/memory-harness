@@ -23,8 +23,8 @@ printf '#!/bin/sh\nprintf "//wsl.localhost/Ubuntu%%s\\n" "$2"\n' > "$tmp/bin/wsl
 chmod +x "$tmp/bin/"*
 cp "$origen/herdr-feature.sh" "$raiz/"
 cp -r "$origen/arnes" "$raiz/"
-mkdir -p "$raiz/.claude/hooks"
-touch "$raiz/.claude/hooks/guardas.py"
+mkdir -p "$raiz/arnes/hooks"
+touch "$raiz/arnes/hooks/ejecutar.py"
 cat > "$raiz/arnes/agentes/tercero" <<'ADAPTADOR'
 #!/bin/bash
 case "$1" in
@@ -34,7 +34,7 @@ case "$1" in
 esac
 ADAPTADOR
 chmod +x "$raiz/arnes/agentes/tercero"
-printf '#!/bin/bash\nprintf "%%s" "$1" > "$CAPTURA"\n' > "$raiz/codex-home.sh"
+printf '#!/bin/bash\ntest "$1" = --herdr-copy && test "$2" = prueba && printf "%%s" "$3" > "$CAPTURA"\n' > "$raiz/codex-home.sh"
 chmod +x "$raiz/codex-home.sh"
 printf '{}\n' > "$raiz/.claude/settings.json"
 printf 'CODE_DIRS=(api web comun)\n' > "$raiz/init.sh"
@@ -57,6 +57,12 @@ rechaza() {
 }
 for id in 7 F-7 007; do rechaza "$id"; done
 test ! -d "$dest"
+# También un relevo vuelve a consultar el plan sensible del home.
+mkdir -p "$dest/7"
+rechaza 7
+grep -q 'Aprobado por el humano' "$tmp/salida"
+rmdir "$dest/7" "$dest"
+
 
 test "$("$raiz/herdr-feature.sh" --listar-agentes)" = "$(printf 'claude\ncodex\ntercero')"
 # Un adaptador cambiado solo en el disco o enlazado queda fuera.

@@ -2,7 +2,7 @@
 set -euo pipefail
 raiz="$(cd -- "$(dirname -- "$0")/../.." && pwd -P)"
 case "${1-}" in
-  --check) command -v codex >/dev/null && test -x "$raiz/codex-home.sh" ;;
-  --run) [[ $# == 3 ]]; exec "$raiz/codex-home.sh" "$3" ;;
+  --check) command -v codex >/dev/null && test -x "$raiz/codex-home.sh" && test -r "$raiz/arnes/hooks/ejecutar.py" ;;
+  --run) [[ $# == 3 ]]; exec "$raiz/codex-home.sh" --herdr-copy "$2" "$3" ;;
   *) exit 2 ;;
 esac

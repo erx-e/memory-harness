@@ -41,6 +41,11 @@ with tempfile.TemporaryDirectory() as tmp:
     for root in (original, copy):
         (root / "packages/core").mkdir(parents=True)
         (root / "arnes/agentes").mkdir(parents=True)
+    for checkout, identifier in ((original, "prueba"), (copy, "otra")):
+        result = subprocess.run([sys.executable, str(SOURCE / ".codex/launch.py"),
+                                 "--herdr-copy", identifier, "tarea"], cwd=checkout, capture_output=True, text=True)
+        assert result.returncode != 0 and "requiere una copia" in result.stderr, result.stderr
+    launch.confirm_profile(["--dangerously-bypass-approvals-and-sandbox"], copy, herdr_copy=True)
     (copy / "progress").mkdir(parents=True)
     (copy / "progress/current.md").write_text("relevo")
     (copy / "progress/.env").write_text("SOLO_PRUEBA")

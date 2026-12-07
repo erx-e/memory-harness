@@ -33,7 +33,7 @@ set -u
 # Las carpetas de código, desde la raíz del home. Una carpeta con su propio
 # .git es un repositorio aparte, que el git del home ignora (.gitignore); sin
 # .git, es parte de este repositorio. Esta línea es la única lista: lint.sh,
-# herdr-feature.sh y .claude/hooks/guardas.py la leen de aquí, así que va en
+# herdr-feature.sh y las guardas de arnes/hooks/ la leen de aquí, así que va en
 # una sola línea, por ejemplo CODE_DIRS=(api web).
 CODE_DIRS=()
 # Rutas sensibles (lo que AGENTS.md › El producto › Qué es sensible marca),
@@ -234,6 +234,11 @@ for f in AGENTS.md lint.sh feature_list.json progress/current.md progress/pendin
     ok "Existe $f"
   fi
 done
+
+if ! python3 arnes/hooks/registro.py --check; then
+  fail "Los registros de hooks deben coincidir con arnes/hooks/registro.py"
+  exit 1
+fi
 
 # Cierre de una feature (skill construir › Integrar). Va antes de validar la
 # cola, para que las secciones 3 y 5 comprueben y enseñen el estado ya
@@ -523,6 +528,12 @@ if [ "$STATUS_ONLY" -eq 0 ]; then
 echo ""
 echo "── 4. Análisis estático y tests ───────────────────────"
 
+if ! python3 tests/hooks.py; then
+  fail "Fallaron las pruebas de los hooks del arnés"
+  exit 1
+fi
+ok "Hooks de Claude y Codex verificados"
+
 # Una parte por carpeta de código, todas a la vez: lint.sh de esa carpeta y
 # sus pruebas (bloque «Proyecto», arriba). Cada bloque deja en $TMPD su
 # salida, su código de salida y cuánto tardó, y al final se informa en el
@@ -564,7 +575,7 @@ recuento() {
 }
 
 if [ ${#CODE_DIRS[@]} -eq 0 ]; then
-  warn "Sin carpetas de código (CODE_DIRS, en init.sh): no hay análisis estático ni tests que ejecutar (docs/project-setup.md)"
+  warn "Sin carpetas de código (CODE_DIRS, en init.sh): falta configurar el análisis estático y los tests del producto (docs/project-setup.md)"
 else
   while read -r d hash vale info; do
     base="$TMPD/${d//\//_}"

@@ -328,10 +328,8 @@ PY
 
 fi
 
-# Control (e): una feature sensible (SRI, dinero, datos de pacientes) no se
-# lanza sin el aprobado del humano escrito en su plan o su spec. Solo al crear
-# la copia: relanzar una que ya existe (cambios pedidos, integrar) no lo repite.
-if [ ! -d "$dest" ] && [[ "$id" =~ ^[0-9]+$ ]]; then
+# El plan actual del home gobierna tanto el primer lanzamiento como el relevo.
+if [[ "$id" =~ ^[0-9]+$ ]]; then
   python3 - "$id" "$home" <<'PY'
 import json, os, re, sys
 fid, home = sys.argv[1:3]
@@ -367,7 +365,7 @@ fi
 # La copia sale de main: lo que necesita tiene que estar en un commit. Lo demás
 # (otra sesión a medias) no entra en la copia y no la frena. Solo al crearla:
 # relanzar una que ya existe no trae nada del home.
-need=(specs arnes/agentes .claude .agents .codex codex-home.sh AGENTS.md CLAUDE.md docs/herdr.md docs/verification.md init.sh lint.sh herdr-feature.sh)
+need=(specs arnes .claude .agents .codex codex-home.sh AGENTS.md CLAUDE.md docs/herdr.md docs/verification.md init.sh lint.sh herdr-feature.sh)
 case "$id" in *[!0-9]*) ;; *) need+=(feature_list.json);; esac
 dirty="$(git -C "$home" status --porcelain -- "${need[@]}")"
 if [ ! -d "$dest" ] && [ -n "$dirty" ]; then
@@ -432,10 +430,11 @@ me="${HC_TERMINAL_ID:-}"
 if [[ -z "$me" && -n "$hc" ]]; then
   me="$("$hc" run --json --bg --rm --no-notify cmd.exe /c exit | sed -n 's/.*"parent":"\([^"]*\)".*/\1/p' || true)"
 fi
+task="$task Si aparece una acción sensible fuera del alcance ya aprobado, detente antes de ejecutarla. Describe la acción y su efecto al home y espera el aprobado directo del humano. La copia entrega sus commits al home."
 if [[ -n "$me" && -n "$hc" ]]; then
-  task="$task Al terminar o si te bloqueas, avisa al home con: $(basename "$hc") send $me \"$id lista -> $dest/progress/current.md\""
+  task="$task Si te bloqueas, usa $(basename "$hc") send $me para enviar la pregunta concreta al home. Al terminar, avisa con: $(basename "$hc") send $me \"$id lista -> $dest/progress/current.md\""
 else
-  task="$task No se sabe el terminal del home: al terminar, deja la entrega en progress/current.md."
+  task="$task Si necesitas una decisión, déjala en progress/current.md y pregunta al humano en esta terminal. Al terminar, deja allí la entrega."
 fi
 
 # Una tarea por arranque evita que un relevo sustituya el primer mensaje de otro proceso.

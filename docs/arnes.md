@@ -18,6 +18,10 @@ puede tener cero, una o más. Las carpetas con Git propio mantienen instruccione
 y skills en su historial. Las carpetas del mismo Git pueden definir también
 una guía de área. La sesión se abre en la raíz del home o de la copia.
 
+Los clientes comparten las skills, el plan, los controles de `./init.sh` y
+el [registro de hooks](hooks.md). Al cambiar una regla común, actualiza ese
+registro y prueba el resultado con ambos clientes.
+
 ## Registrar un cliente
 
 El registro está en `arnes/agentes/`. Cada entrada es un archivo regular
@@ -33,7 +37,10 @@ muestra las entradas. Codex es la opción predeterminada.
 2. Configura en el cliente el rol, el acceso a los archivos, los permisos de
    Git y la aprobación humana que se definen en el `AGENTS.md` del home.
    Prueba los cinco controles con archivos ficticios antes de usar datos del
-   proyecto. Herdr se encarga del encaminamiento y la copia.
+   proyecto. Conecta los eventos nativos de inicio y de uso de herramientas al registro
+   común de `arnes/hooks/`. El adaptador traduce la entrada y la denegación
+   al formato del cliente. Comprueba con un archivo ficticio que el cliente
+   detiene la operación antes de escribirlo.
 3. Prepara un commit y prueba `./herdr-feature.sh --agent <nombre> <id> "<tarea>"`.
    Verifica en la copia las instrucciones de su repo y la entrega al relevo
    en `progress/current.md`. Si el cliente carece de catálogo nativo de skills,

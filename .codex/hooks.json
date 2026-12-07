@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|NotebookEdit|apply_patch|view_image",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; base=; raiz=; while :; do if [ -e \"$d/.git\" ]; then g=\"$(git -C \"$d\" rev-parse --path-format=absolute --git-common-dir)\" || exit 2; h=\"${g%/.git}\"; if [ -f \"$h/arnes/hooks/ejecutar.py\" ] && [ -f \"$h/init.sh\" ]; then base=\"$h\"; raiz=\"$d\"; fi; fi; [ \"$d\" != / ] || break; d=\"$(dirname -- \"$d\")\"; done; [ -n \"$base\" ] || { echo \"No encuentro el arnés del checkout principal.\" >&2; exit 2; }; exec python3 -IB \"$base/arnes/hooks/ejecutar.py\" codex \"$raiz\"",
+            "timeout": 90
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$PWD\"; base=; raiz=; while :; do if [ -e \"$d/.git\" ]; then g=\"$(git -C \"$d\" rev-parse --path-format=absolute --git-common-dir)\" || exit 2; h=\"${g%/.git}\"; if [ -f \"$h/arnes/hooks/ejecutar.py\" ] && [ -f \"$h/init.sh\" ]; then base=\"$h\"; raiz=\"$d\"; fi; fi; [ \"$d\" != / ] || break; d=\"$(dirname -- \"$d\")\"; done; [ -n \"$base\" ] || { echo \"No encuentro el arnés del checkout principal.\" >&2; exit 2; }; exec python3 -IB \"$base/arnes/hooks/ejecutar.py\" codex \"$raiz\"",
+            "timeout": 45
+          }
+        ]
+      }
+    ]
+  }
+}

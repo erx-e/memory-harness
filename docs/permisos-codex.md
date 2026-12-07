@@ -1,9 +1,26 @@
 # Permisos de Codex
 
-En una terminal Linux o WSL, arranca `./codex-home.sh` en el home. Herdr usa ese
-lanzador desde la copia cuando seleccionas Codex. El ejecutable y el perfil se
-leen del home que lanza la copia. El cliente comprueba que la CLI aplicó el
-perfil antes de abrir su sesión. Se necesita Python 3.11 o Python 3.10 con pip.
+El coordinador se abre con `./codex-home.sh`. Usa el perfil protegido y pide
+confirmación para las operaciones del host que la necesitan. Una sesión que
+ya está abierta conserva sus permisos hasta que se vuelve a abrir.
+
+## Copias de trabajo en Herdr
+
+Herdr inicia Codex con `--dangerously-bypass-approvals-and-sandbox` y Claude
+con `--dangerously-skip-permissions`. La copia puede instalar dependencias,
+ejecutar la verificación completa y hacer commits sin pedirte permiso técnico.
+El agente y sus procesos tienen los permisos de la cuenta del sistema. El
+acceso total de Codex incluye la red y los archivos accesibles a esa cuenta.
+
+Las reglas de operación siguen en `AGENTS.md`. Herdr comprueba el aprobado
+del plan sensible al lanzar o retomar su feature. Si surge una operación
+sensible fuera del plan, la copia consulta al home antes de ejecutarla. El
+home recoge la decisión del humano. La integración y el push se hacen allí.
+Los hooks interceptan las operaciones que reconoce el cliente. Un proceso con
+acceso total puede ejecutar otros programas con los permisos del usuario.
+El registro de hooks compartidos y sus pruebas están en [Hooks](hooks.md).
+
+## Sesión abierta con el lanzador protegido
 
 El home escribe la planificación y los informes. Sus carpetas de código se
 leen de `CODE_DIRS` en `init.sh`, tanto si tienen un Git propio como si

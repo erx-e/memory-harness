@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
+raiz="$(cd -- "$(dirname -- "$0")/../.." && pwd -P)"
 case "${1-}" in
-  --check) command -v claude >/dev/null && test -f .claude/settings.json && test -f .claude/hooks/guardas.py ;;
+  --check) command -v claude >/dev/null && test -f .claude/settings.json && test -r "$raiz/arnes/hooks/ejecutar.py" ;;
   --run)
     [[ $# == 3 ]]
-    exec env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude -n "copia-$2" --permission-mode auto --strict-mcp-config "$3"
+    if ! python3 -IB "$raiz/arnes/hooks/registro.py" --check --cliente claude --raiz "$PWD"; then
+      echo "La copia necesita los hooks de Claude del home. Trae el arnés aprobado a su rama o regenera su registro desde la versión vigente y vuelve a lanzar." >&2
+      exit 1
+    fi
+    exec env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude -n "copia-$2" --dangerously-skip-permissions --strict-mcp-config "$3"
     ;;
   *) exit 2 ;;
 esac

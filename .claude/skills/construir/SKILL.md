@@ -5,8 +5,10 @@ description: Construir en una copia la feature ready (o el cambio trivial) que t
 
 # Construir
 
-Sin preguntarle al humano: lo acordado está en `specs/<name>/`. Si algo que él
-no decidió cambia el resultado, para y avisa al home.
+Trabaja de forma autónoma dentro de lo acordado en `specs/<name>/`. Antes de
+una acción sensible fuera de ese acuerdo, pide al home que consulte al humano.
+Indica qué harías y qué datos o sistemas afectaría. Registra su respuesta en
+el plan antes de actuar. Si otro punto sin decidir cambia el resultado, avisa al home.
 
 ## 1. Arranque
 

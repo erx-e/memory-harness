@@ -94,9 +94,15 @@ aplícala con criterio, y si no encaja con lo que tienes delante, dilo.
 |---|---|
 | (a) Los secretos no se leen | Permisos del cliente elegido (guía de Codex en `docs/permisos-codex.md`, configuración de Claude en `.claude/settings.json`) |
 | (b) El push y la integración en `main`, solo con el aprobado del humano | Aprobación directa del humano en el home al invocar la skill `integrar`; permisos efectivos del cliente |
-| (c) En el home no se escribe código; una copia no hace push | Perfil de Codex; en Claude, `.claude/hooks/guardas.py` |
+| (c) En el home no se escribe código; una copia no hace push | Perfil del coordinador y hooks compartidos del arnés |
 | (d) Nada se entrega sin `./init.sh` en verde | La huella de `./init.sh` (`.claude/state/`, que solo escriben los scripts); `--close` y `herdr-feature.sh --cerrar` se niegan sin ella |
 | (e) Lo sensible (El producto › Qué es sensible) espera el aprobado del humano | `herdr-feature.sh` no lanza un plan «Sensible: sí» sin su línea «Aprobado por el humano»; `--close` exige el `APPROVED` del reviewer si el cambio toca rutas sensibles (`SENSIBLES`, en `init.sh`) |
+
+Las copias abiertas por Herdr tienen acceso total. Antes de actuar sobre algo
+sensible fuera del alcance aprobado, la copia se detiene y el home pide el
+aprobado directo del humano. El acceso técnico a la máquina no autoriza una
+operación de producción ni permite leer secretos. Los hooks y sus límites
+se describen en `docs/hooks.md`.
 
 Si un control te frena, no lo esquives: corrige la causa o para y dilo.
 

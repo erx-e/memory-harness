@@ -39,12 +39,12 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "matcher": "Bash|Read|Edit|Write|NotebookEdit|apply_patch|view_image",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/guardas.py\"",
-            "timeout": 10
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; base=; raiz=; while :; do if [ -e \"$d/.git\" ]; then g=\"$(git -C \"$d\" rev-parse --path-format=absolute --git-common-dir)\" || exit 2; h=\"${g%/.git}\"; if [ -f \"$h/arnes/hooks/ejecutar.py\" ] && [ -f \"$h/init.sh\" ]; then base=\"$h\"; raiz=\"$d\"; fi; fi; [ \"$d\" != / ] || break; d=\"$(dirname -- \"$d\")\"; done; [ -n \"$base\" ] || { echo \"No encuentro el arnés del checkout principal.\" >&2; exit 2; }; exec python3 -IB \"$base/arnes/hooks/ejecutar.py\" claude \"$raiz\"",
+            "timeout": 90
           }
         ]
       }
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'cd \"${CLAUDE_PROJECT_DIR:-.}\" && [ -f init.sh ] && bash init.sh --status 2>&1 | sed \"s/\\x1b\\[[0-9;]*m//g\" | tail -n 60 || true'",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; base=; raiz=; while :; do if [ -e \"$d/.git\" ]; then g=\"$(git -C \"$d\" rev-parse --path-format=absolute --git-common-dir)\" || exit 2; h=\"${g%/.git}\"; if [ -f \"$h/arnes/hooks/ejecutar.py\" ] && [ -f \"$h/init.sh\" ]; then base=\"$h\"; raiz=\"$d\"; fi; fi; [ \"$d\" != / ] || break; d=\"$(dirname -- \"$d\")\"; done; [ -n \"$base\" ] || { echo \"No encuentro el arnés del checkout principal.\" >&2; exit 2; }; exec python3 -IB \"$base/arnes/hooks/ejecutar.py\" claude \"$raiz\"",
             "timeout": 45
           }
         ]
