@@ -55,6 +55,9 @@ rechaza() {
     echo "El lanzador debía rechazar: $*" >&2; exit 1
   fi
 }
+# El home sí tiene configuración privada ficticia. La copia se crea sin ella.
+printf 'solo-fixture\n' > "$raiz/.env"
+
 for id in 7 F-7 007; do rechaza "$id"; done
 test ! -d "$dest"
 # También un relevo vuelve a consultar el plan sensible del home.
@@ -85,6 +88,11 @@ argv = json.loads(Path(os.environ['HERDR_ORDEN']).read_text())
 subprocess.run(['bash', *argv[6:]], cwd=sys.argv[1], check=True)
 assert Path(os.environ['CAPTURA']).read_text().startswith('Tarea del tercer agente')
 PROBAR
+test ! -e "$dest/relevo/.env"
+touch "$dest/relevo/.env"
+rechaza --agent tercero relevo
+grep -q 'archivo privado' "$tmp/salida"
+rm -- "$dest/relevo/.env"
 tarea=$'Revisa "x", $(literal)\ny el relevo.'
 "$raiz/herdr-feature.sh" prueba "$tarea" > "$tmp/salida" 2>&1
 python3 - "$dest/prueba" "$tarea" <<'PY'

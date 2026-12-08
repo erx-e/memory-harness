@@ -22,6 +22,10 @@ Los clientes comparten las skills, el plan, los controles de `./init.sh` y
 el [registro de hooks](hooks.md). Al cambiar una regla común, actualiza ese
 registro y prueba el resultado con ambos clientes.
 
+## Frontera del trabajo
+
+Herdr prepara cada copia desde Git y lanza el cliente elegido. Codex usa su sandbox nativo y Claude usa una shell aislada en Bubblewrap. El código y el relevo quedan en el worktree. Desde el home, el coordinador verifica una instantánea de esos archivos, revisa el diff y hace los commits en la rama de la tarea. El humano conserva la decisión de integrar y publicar. [Permisos del coordinador y de las copias](permisos-codex.md)
+
 ## Registrar un cliente
 
 El registro está en `arnes/agentes/`. Cada entrada es un archivo regular
@@ -37,8 +41,8 @@ muestra las entradas. Codex es la opción predeterminada.
 2. Configura en el cliente el rol, el acceso a los archivos, los permisos de
    Git y la aprobación humana que se definen en el `AGENTS.md` del home.
    Prueba los cinco controles con archivos ficticios antes de usar datos del
-   proyecto. Conecta los eventos nativos de inicio y de uso de herramientas al registro
-   común de `arnes/hooks/`. El adaptador traduce la entrada y la denegación
+   proyecto. Conecta los eventos de inicio y de uso de herramientas que admita el cliente al registro
+   común de `arnes/hooks/`. Para un cliente con un ejecutor aislado, aplica las guardas en ese ejecutor. El adaptador traduce la entrada y la denegación
    al formato del cliente. Comprueba con un archivo ficticio que el cliente
    detiene la operación antes de escribirlo.
 3. Prepara un commit y prueba `./herdr-feature.sh --agent <nombre> <id> "<tarea>"`.

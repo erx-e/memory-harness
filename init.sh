@@ -81,6 +81,11 @@ case "${1:-}" in
     exit 1
     ;;
 esac
+export ARNES_FUENTE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+if [ ! -f /run/arnes/verificador ]; then
+  if [ -n "$CLOSE_ID" ]; then exec python3 -IB "$ARNES_FUENTE/arnes/verificar.py" "$PWD" --close "$CLOSE_ID"; fi
+  if [ "$STATUS_ONLY" = 0 ]; then exec python3 -IB "$ARNES_FUENTE/arnes/verificar.py" "$PWD" "$@"; fi
+fi
 export CODE_DIRS_LIST="${CODE_DIRS[*]-}"
 export SENSIBLES_LIST="${SENSIBLES[*]-}"
 
@@ -100,53 +105,23 @@ export STAMP=".claude/state/verified.json"
 #                huella con la que empezó y su recuento), fail (la borra) o
 #                salto (la deja); y la feature que está en curso
 stamp() {
-  python3 - "$@" <<'PY'
-import hashlib, json, os, subprocess, sys, time
-
+  python3 -IB - "$@" <<'PY'
+import json, os, sys, time
+from pathlib import Path
+sys.path.insert(0, os.environ["ARNES_FUENTE"] + "/arnes")
+from huellas import firma, leer_sello
 PARTES = os.environ.get("CODE_DIRS_LIST", "").split()
-SCRIPTS = ["init.sh", "lint.sh"]
-
-def git_files(args):
-    r = subprocess.run(["git", *args], capture_output=True, timeout=30)
-    if r.returncode != 0:
-        raise OSError(" ".join(args))
-    return [f for f in r.stdout.decode("utf-8", "surrogateescape").split("\0") if f]
-
-def files(parte):
-    # Los scripts, tal cual. De la carpeta de código, lo que no ignora su git
-    # (el suyo propio o el del home); sin git, todo lo que hay.
-    found = [s for s in SCRIPTS if os.path.isfile(s)]
-    try:
-        if os.path.exists(os.path.join(parte, ".git")):
-            found += [parte + "/" + f for f in git_files(["-C", parte, "ls-files", "-co", "--exclude-standard", "-z"])]
-        else:
-            found += git_files(["ls-files", "-co", "--exclude-standard", "-z", "--", parte])
-    except Exception:
-        for base, dirs, names in os.walk(parte):
-            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "__pycache__")]
-            found += [os.path.join(base, n) for n in names]
-    return sorted(found)
-
 def state(parte):
-    h = hashlib.sha256()
-    for f in files(parte):
-        h.update(os.fsencode(f))
-        try:
-            with open(f, "rb") as fh:
-                h.update(hashlib.sha256(fh.read()).digest())
-        except OSError:
-            h.update(b"ausente")
-    return h.hexdigest()
-
+    return firma(Path.cwd(), parte)
 def leer(path):
     try:
-        return open(path, encoding="utf-8").read().strip()
+        return Path(path).read_text().strip()
     except OSError:
         return ""
 
 stamp = os.environ["STAMP"]
 try:
-    partes = json.load(open(stamp, encoding="utf-8")).get("partes") or {}
+    partes = json.loads(leer_sello(Path.cwd()) or b"{}").get("partes") or {}
 except (OSError, ValueError, AttributeError):
     partes = {}
 if sys.argv[1] == "save":
@@ -235,7 +210,7 @@ for f in AGENTS.md lint.sh feature_list.json progress/current.md progress/pendin
   fi
 done
 
-if ! python3 arnes/hooks/registro.py --check; then
+if ! python3 -IB "$ARNES_FUENTE/arnes/hooks/registro.py" --check; then
   fail "Los registros de hooks deben coincidir con arnes/hooks/registro.py"
   exit 1
 fi
@@ -287,16 +262,7 @@ if os.environ.get("VERIFIED") != "1":
     )
 # Control (e): si la rama toca rutas sensibles, el reviewer tiene que haber
 # dado APPROVED. El adversary y el ui_reviewer son guía (skill construir).
-def tocados(repo, prefijo):
-    try:
-        out = subprocess.run(["git", "-C", repo, "diff", "--name-only", "main...HEAD"], capture_output=True, text=True, timeout=20).stdout
-    except Exception:
-        out = ""
-    return [prefijo + f for f in out.split()]
-cambiados = tocados(".", "")
-for d in os.environ.get("CODE_DIRS_LIST", "").split():
-    if os.path.exists(os.path.join(d, ".git")):
-        cambiados += tocados(d, d.rstrip("/") + "/")
+cambiados = json.load(open("/run/arnes/cambios.json"))["rutas"]
 rutas = tuple(os.environ.get("SENSIBLES_LIST", "").split())
 sensibles = [f for f in cambiados if rutas and f.startswith(rutas)]
 if sensibles:
@@ -644,6 +610,10 @@ echo "── 5. Estado del trabajo ───────────────
 # Informativo: nunca cambia EXIT_CODE. Es el estado REAL, derivado de los
 # archivos en este momento. Manda sobre cualquier estado escrito a mano.
 python3 - <<'PY'
+import os, sys
+from pathlib import Path
+sys.path.insert(0, os.environ["ARNES_FUENTE"] + "/arnes")
+from huellas import leer_sello
 import json, os, re, subprocess
 
 def read(path):
@@ -665,7 +635,7 @@ except Exception as e:
 verified = os.environ.get("VERIFIED") == "1"
 code_dirs = os.environ.get("CODE_DIRS_LIST", "").split()
 try:
-    stamp = json.load(open(os.environ["STAMP"], encoding="utf-8"))
+    stamp = json.loads(leer_sello(Path.cwd()) or b"{}")
 except (OSError, ValueError, KeyError):
     stamp = {}
 

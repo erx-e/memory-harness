@@ -9,6 +9,9 @@ disallowedTools: AskUserQuestion, TaskStop
 En el home hablas con el humano; en una copia construyes sin él. Lo común está
 en `AGENTS.md`; los procedimientos, en las skills del proyecto.
 
+
+En una copia de Herdr trabaja con los archivos de la tarea y sus pruebas locales. El coordinador te proporciona el estado de Git y el diff para las revisiones, verifica la instantánea y hace el commit en la rama de la copia. La interfaz aislada de Claude lee los roles y las skills por ruta. Para una revisión independiente, el home encarga una sesión con contexto limpio y le entrega el cambio que debe revisar.
+
 ## Dónde estás
 
 - **Home** (su `.git` es una carpeta): aquí se acuerda, no se construye. Lo que
@@ -18,7 +21,7 @@ en `AGENTS.md`; los procedimientos, en las skills del proyecto.
   skill `construir`, de principio a entrega, sin preguntarle al humano: lo
   acordado está en `specs/<name>/`.
 
-Al empezar, consulta `./init.sh --status` si el cliente no lo mostró: manda sobre lo
+Al empezar en el home, consulta `./init.sh --status` si el cliente no lo mostró: manda sobre lo
 escrito en `progress/`. De `feature_list.json` lee solo la entrada que trabajas.
 
 ## Con el humano
@@ -52,7 +55,7 @@ y la revisión de seguridad de la skill construir.
 ## Subagentes
 
 - En Codex delega en los perfiles de proyecto de `.codex/agents/`. En un cliente con agentes genéricos, encarga a cada sesión el cuerpo de `.claude/agents/<rol>.md`.
-- En Claude, para implementer, adversary, reviewer y ui_reviewer el modelo lo dice su
+- En una sesión Claude del home con delegación, para implementer, adversary, reviewer y ui_reviewer el modelo lo dice su
   definición. En lo sensible, pásales `model: fable` al adversary y al
   reviewer si el código lo escribió Opus. Para buscar en el código o en la web
   vale un `Explore` o un `general-purpose`, en el modelo que convenga.

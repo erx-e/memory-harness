@@ -70,12 +70,14 @@ class TestHooks(unittest.TestCase):
         fuente = self.home / "arnes/agentes/claude"
         fuente.parent.mkdir(exist_ok=True)
         shutil.copy2(SOURCE / "arnes/agentes/claude", fuente)
+        shutil.copytree(SOURCE / "arnes/claude", self.home / "arnes/claude",
+                        ignore=shutil.ignore_patterns("__pycache__"))
         with tempfile.TemporaryDirectory() as tmp:
             cliente = Path(tmp) / "claude"
-            cliente.write_text('#!/bin/sh\nprintf "CLIENTE-INICIADO"')
+            cliente.write_text('#!/bin/sh\nif [ "$1" = --help ]; then echo "--restricted --strict-mcp-config --disable-slash-commands --permission-mode"; else echo "CLIENTE-INICIADO"; fi\n')
             cliente.chmod(0o755)
             env = {**os.environ, "PATH": tmp + ":" + os.environ["PATH"]}
-            cmd = [str(fuente), "--run", "17", "prueba"]
+            cmd = [str(fuente), "--run", "7", "prueba"]
             self.assertIn("CLIENTE-INICIADO", subprocess.check_output(cmd, cwd=self.copy, env=env, text=True))
             (self.copy / ".claude/settings.json").write_text('{"hooks":{}}')
             rechazo = subprocess.run(cmd, cwd=self.copy, env=env, capture_output=True, text=True)
@@ -95,7 +97,7 @@ class TestHooks(unittest.TestCase):
         for client in ("claude", "codex"):
             output = self.event(self.copy, client, "SessionStart")
             self.assertEqual(output.returncode, 0, output.stderr)
-            self.assertIn("ESTADO DE PRUEBA", output.stdout)
+            self.assertIn("Copia protegida" if client == "codex" else "ESTADO DE PRUEBA", output.stdout)
 
     def test_inicio_en_repo_hijo(self):
         # El Git del hijo y las modificaciones pendientes de la copia no
@@ -106,10 +108,10 @@ class TestHooks(unittest.TestCase):
         for client in ("claude", "codex"):
             result = self.event(self.copy, client, "SessionStart", cwd=hijo)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("ESTADO DE PRUEBA", result.stdout)
+            self.assertIn("Copia protegida" if client == "codex" else "ESTADO DE PRUEBA", result.stdout)
         (self.copy / "init.sh").write_text("echo ESTADO-EDITADO")
         result = self.event(self.copy, "codex", "SessionStart", cwd=hijo)
-        self.assertIn("cambió", result.stdout)
+        self.assertIn("Copia protegida", result.stdout)
         self.assertNotIn("ESTADO-EDITADO", result.stdout)
 
     def test_guardas(self):
@@ -195,6 +197,51 @@ class TestHooks(unittest.TestCase):
         git(self.home, "commit", "-qam", "aprobación de la acción")
         for client in ("claude", "codex"):
             self.assertEqual(self.edit(accion, client, ruta).returncode, 0)
+
+    def test_modalidades_de_init(self):
+        shutil.copy2(SOURCE / "init.sh", self.home / "init.sh")
+        (self.home / "tests").mkdir()
+        (self.home / "tests/hooks.py").write_text(
+            'from pathlib import Path\nPath("suite-ejecutada").touch()\nraise SystemExit(19)\n')
+        (self.home / "arnes/verificar.py").write_text(
+            'from pathlib import Path\nPath("solicitud-verificador").touch()\nraise SystemExit(27)\n')
+        # Las dos vistas tienen el mismo checkout de prueba. Solo el proceso
+        # que representa al verificador recibe su marcador de solo lectura.
+        marca = self.home.parent / "marca-verificador"
+        marca.touch()
+        sandbox = ["bwrap", "--unshare-all", "--new-session", "--die-with-parent",
+                   "--clearenv", "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin",
+                   "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
+                   "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--dir", "/run/arnes",
+                   "--bind", str(self.home), "/caso", "--chdir", "/caso",
+                   "--setenv", "HOME", "/tmp", "--setenv", "PATH", "/usr/bin:/bin"]
+
+        def run(*args, interior=False):
+            flags = ["--ro-bind", str(marca), "/run/arnes/verificador"] if interior else []
+            return subprocess.run([*sandbox, *flags, "--", "bash", "init.sh", *args],
+                                  capture_output=True, text=True)
+
+        for modo in ("--status", "--check"):
+            run(modo)
+            self.assertFalse((self.home / "suite-ejecutada").exists())
+            self.assertFalse((self.home / "solicitud-verificador").exists())
+        for args in ((), ("--todo",)):
+            externo = run(*args)
+            self.assertEqual(externo.returncode, 27, externo.stderr)
+            self.assertTrue((self.home / "solicitud-verificador").is_file())
+            (self.home / "solicitud-verificador").unlink()
+            interior = run(*args, interior=True)
+            self.assertNotEqual(interior.returncode, 0)
+            self.assertTrue((self.home / "suite-ejecutada").is_file(), interior.stdout + interior.stderr)
+            (self.home / "suite-ejecutada").unlink()
+        (self.home / ".codex/hooks.json").write_text('{"hooks":{}}')
+        solicitado = run("--close", "7")
+        self.assertEqual(solicitado.returncode, 27)
+        self.assertTrue((self.home / "solicitud-verificador").is_file())
+        (self.home / "solicitud-verificador").unlink()
+        cierre = run("--close", "7", interior=True)
+        self.assertNotEqual(cierre.returncode, 0)
+        self.assertIn("Desactualizado", cierre.stdout + cierre.stderr)
 
     def test_registro(self):
         record = self.home / ".codex/hooks.json"

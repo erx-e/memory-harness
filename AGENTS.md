@@ -98,13 +98,13 @@ aplícala con criterio, y si no encaja con lo que tienes delante, dilo.
 | (d) Nada se entrega sin `./init.sh` en verde | La huella de `./init.sh` (`.claude/state/`, que solo escriben los scripts); `--close` y `herdr-feature.sh --cerrar` se niegan sin ella |
 | (e) Lo sensible (El producto › Qué es sensible) espera el aprobado del humano | `herdr-feature.sh` no lanza un plan «Sensible: sí» sin su línea «Aprobado por el humano»; `--close` exige el `APPROVED` del reviewer si el cambio toca rutas sensibles (`SENSIBLES`, en `init.sh`) |
 
-Las copias abiertas por Herdr tienen acceso total. Antes de actuar sobre algo
-sensible fuera del alcance aprobado, la copia se detiene y el home pide el
-aprobado directo del humano. El acceso técnico a la máquina no autoriza una
-operación de producción ni permite leer secretos. Los hooks y sus límites
-se describen en `docs/hooks.md`.
-
-Si un control te frena, no lo esquives: corrige la causa o para y dilo.
+Las copias de Herdr editan y prueban dentro de su sandbox. El coordinador
+revisa el diff, verifica la instantánea y guarda los commits en la rama de
+cada copia. Los recursos privados del host y el Git real están fuera de las
+herramientas de la copia. Lo sensible exige el aprobado del plan en el home.
+Si la tarea sale del alcance aprobado, la copia detiene esa operación y el home
+pide una decisión directa al humano. Si un control te frena, corrige la causa
+o para y dilo. [Permisos y entrega](docs/permisos-codex.md) · [Hooks](docs/hooks.md)
 
 ## Cómo se trabaja
 
@@ -115,10 +115,10 @@ Si un control te frena, no lo esquives: corrige la causa o para y dilo.
 - **El humano decide** qué se construye, aprueba lo sensible y aprueba el
   resultado, viendo las pruebas, no el diff.
 - **Verificación proporcional** (`docs/verification.md`): un test por regla y
-  su borde; `./init.sh` completo una vez, al final, por quien implementa;
+  su borde; `./init.sh` completo una vez, al final, desde el coordinador sobre la copia;
   `./init.sh --status` dice si sigue valiendo. Una pantalla nueva o cambiada
   la mira el `ui_reviewer`, no quien la hizo.
-- **Git:** el commit no espera al humano. Integrar en `main` y el push, solo
+- **Git:** el coordinador hace el commit en la rama de la copia tras revisar el diff. Integrar en `main` y el push, solo
   con su aprobado.
 - **Repositorio limpio:** sin temporales ni salidas de debug; cada TODO cita
   `F-<id>`, `D<n>` o `Q<n>` (lo comprueba `lint.sh`).

@@ -1,50 +1,23 @@
-# Permisos de Codex
+# Permisos del coordinador y de las copias
 
-El coordinador se abre con `./codex-home.sh`. Usa el perfil protegido y pide
-confirmación para las operaciones del host que la necesitan. Una sesión que
-ya está abierta conserva sus permisos hasta que se vuelve a abrir.
+Abre el coordinador Codex con `./codex-home.sh` desde el home. Allí escribe planes e informes y lee el código. El lanzador comprueba los permisos efectivos de la CLI antes de abrir la sesión. Las operaciones de Git del coordinador que necesitan acceso al host conservan su aprobación técnica.
 
-## Copias de trabajo en Herdr
+| Sesión de Herdr | Dónde se ejecutan las herramientas | Qué puede hacer la copia |
+|---|---|---|
+| Codex | Sandbox nativo de Codex con un perfil de copia comprobado por el lanzador. Los procesos reciben las variables y herramientas permitidas. | Leer las guías y skills, editar el código acordado y probarlo con recursos locales. |
+| Claude | Interfaz en un HOME temporal y una única herramienta MCP que ejecuta en Bubblewrap y seccomp. La CLI conserva su login. | Leer roles y skills por ruta, editar en `/workspace` y ejecutar pruebas locales con los mismos límites para sus procesos hijos. |
 
-Herdr inicia Codex con `--dangerously-bypass-approvals-and-sandbox` y Claude
-con `--dangerously-skip-permissions`. La copia puede instalar dependencias,
-ejecutar la verificación completa y hacer commits sin pedirte permiso técnico.
-El agente y sus procesos tienen los permisos de la cuenta del sistema. El
-acceso total de Codex incluye la red y los archivos accesibles a esa cuenta.
+El shell de cada copia tiene la red aislada. Los metadatos del Git real, las credenciales personales, el socket del anfitrión y los archivos de Windows quedan fuera de su alcance. Herdr crea los worktrees desde Git y comprueba que estén libres de configuración privada antes de abrir o retomar una copia. Las instalaciones que requieren red se preparan desde el home con fuentes públicas verificadas.
 
-Las reglas de operación siguen en `AGENTS.md`. Herdr comprueba el aprobado
-del plan sensible al lanzar o retomar su feature. Si surge una operación
-sensible fuera del plan, la copia consulta al home antes de ejecutarla. El
-home recoge la decisión del humano. La integración y el push se hacen allí.
-Los hooks interceptan las operaciones que reconoce el cliente. Un proceso con
-acceso total puede ejecutar otros programas con los permisos del usuario.
-El registro de hooks compartidos y sus pruebas están en [Hooks](hooks.md).
+El plan o la spec del home guarda el alcance sensible y la decisión del humano. Sin el aprobado correspondiente, las rutas sensibles se montan en lectura. Si cambias esa decisión, guárdala en Git y vuelve a abrir Codex para cargar los nuevos montajes. Claude consulta la política antes de cada orden. [Hooks del arnés](hooks.md) · [Aislamiento de Claude](claude-aislado.md)
 
-## Sesión abierta con el lanzador protegido
+En el home, los informes de `progress/` y `specs/` de las copias que ya estaban registradas al abrir la sesión se pueden consultar desde el coordinador. Si acaba de crear otra copia, puede pedir lectura puntual del informe o reabrir para que se actualicen esos permisos. Al crear worktrees, verificar una instantánea y guardar en Git, aprueba la operación concreta que muestre el lanzador protegido. En la copia de Codex se desactivan apps, servidores MCP personales, hooks ajenos al arnés y reglas de ejecución que permitirían salir del sandbox.
 
-El home escribe la planificación y los informes. Sus carpetas de código se
-leen de `CODE_DIRS` en `init.sh`, tanto si tienen un Git propio como si
-pertenecen al Git del home. Se montan en lectura en el coordinador. En una
-copia esas mismas carpetas admiten cambios y commits en la rama de la tarea.
-Los metadatos de `main`, el registro de adaptadores y la huella de verificación
-quedan protegidos. Las herramientas locales reciben una selección de variables
-de entorno y un directorio temporal por sesión. La red del proceso está aislada.
-Los conectores personales y los plugins quedan desactivados en ese arranque.
+## Verificar, revisar y guardar la rama
 
-La skill `integrar` requiere invocación humana y usa un avance rápido. Las
-operaciones del host que levantan servicios, instalan dependencias, actualizan
-Git en el home o escriben el sello de `./init.sh` pueden pedir confirmación.
-Comprueba el directorio, la tarea y los scripts de la copia antes de aprobar
-la operación concreta. Una sesión nueva carga la configuración vigente.
+1. La copia deja los archivos modificados, los resultados de sus pruebas y «Para quien siga» en `progress/current.md`. Cuando termina de escribir, avisa al home.
+2. Desde el home de confianza, ejecuta `python3 -IB arnes/verificar.py "<ruta-de-la-copia>"`. Añade `--todo` para repetir todas las partes. El verificador prueba una instantánea dentro de su propio namespace y deja la evidencia en la copia. Para consultar el sello de esa entrega desde el home usa `python3 -IB arnes/verificar.py "<ruta-de-la-copia>" --estado`.
+3. El coordinador revisa cada repositorio afectado. Comprueba la rama con `git -C "<repo-de-la-copia>" branch --show-current` y los archivos nuevos, modificados y preparados con `git -C "<repo-de-la-copia>" status --short`. Examina el diff y los archivos nuevos. Prepara solo las rutas revisadas con `git -C "<repo-de-la-copia>" add -- <rutas>`. Revisa `git -C "<repo-de-la-copia>" diff --cached` y haz el commit en `feat/<id>`. En un monorepo se hace un solo commit por cambio. En repositorios con historial propio se hace en cada uno que haya cambiado.
+4. El humano recibe la evidencia y decide si integra. El commit de la rama puede hacerse antes de esa decisión. El avance rápido a `main` y el push requieren el aprobado directo en el home mediante `$integrar <id>` o `/integrar <id>`.
 
-Al preparar un proyecto, declara las rutas adicionales que contienen secretos
-en `.codex/config.toml` y las reglas correspondientes del otro cliente.
-La plantilla cubre archivos de entorno y extensiones comunes de claves y
-certificados. Los globs de denegación en WSL se resuelven al iniciar cada
-proceso. Las referencias de las demás features presentes se protegen al abrir
-la sesión; Git necesita escribir el directorio compartido de las referencias
-para sus commits. Si otra copia se creó después, abre una nueva sesión para
-recoger sus protecciones y leer su relevo en `progress/` y `specs/`.
-
-Comprueba el perfil con `python3 tests/codex-permisos.py` desde el home del
-proyecto. Ejecuta en repositorios temporales con archivos señuelo.
+Para comprobar el aislamiento usa `python3 tests/codex-permisos.py` y `python3 tests/claude-aislamiento.py --cli`. Ambas pruebas crean repositorios y datos ficticios. [Verificación del proyecto](verification.md)

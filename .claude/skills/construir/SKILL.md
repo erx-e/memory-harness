@@ -13,15 +13,14 @@ el plan antes de actuar. Si otro punto sin decidir cambia el resultado, avisa al
 ## 1. Arranque
 
 Pon la feature `in_progress` y su tamaño en `progress/current.md`. Si ya había
-«Avance», sigue desde ahí (`git status` en el home y en cada repositorio de
-código). Abre las instrucciones y las skills locales del área afectada antes de implementar.
+«Avance», sigue desde ahí. El coordinador te facilita el estado de Git de los repositorios afectados. Abre las instrucciones y las skills locales del área afectada antes de implementar.
 
 ## 2. Implementar
 
-- **small:** tú, con sus tests, y `./init.sh` al final.
+- **small:** tú, con las pruebas locales de la regla. El coordinador ejecuta la verificación completa al final.
 - **medium y large:** el implementer, con la entrada y su fuente. Si responde
   `partial`, otro con lo que falta; si `blocked`, lee por qué y decide o avisa.
-- **trivial:** el implementer; después, tú `./init.sh`.
+- **trivial:** el implementer prepara el cambio y avisa al coordinador para verificarlo.
 
 ## 3. Intentar romperlo
 
@@ -34,7 +33,7 @@ tests no se cambian. Otra ronda solo si el arreglo cambió una interfaz pública
 
 **large o sensible:** el **reviewer** (hasta tres rondas). Si es sensible,
 revisa también la seguridad del diff. Para una large revisa en profundidad el
-código. En Claude usa `/security-review` y `/code-review high`. En Codex u otro
+código. El coordinador puede usar `/security-review` y `/code-review high` desde una sesión Claude del home que los tenga disponibles. En Codex u otro
 cliente encarga cada revisión al reviewer con contexto nuevo: para seguridad,
 revisa autorizaciones, límites de acceso y exposición de datos; para código,
 regresiones y criterios de aceptación. Anota la evidencia y cómo se resolvió
@@ -42,12 +41,11 @@ cada hallazgo.
 
 ## 4. Verificar y entregar
 
-1. `./init.sh` en verde para el código final (`--status` lo dice). Sin eso no
-   se entrega (control (d)).
-2. Commit en cada repo tocado, sin push.
+1. Deja en la copia el resultado de las pruebas locales y el relevo. Cuando terminan tus ediciones, avisa al coordinador para que ejecute desde el home `python3 -IB arnes/verificar.py "<ruta-de-la-copia>"`. Si falla, subsana el fallo y pide otra verificación de la instantánea final.
+2. El coordinador revisa el diff, incluidos los archivos nuevos y los preparados, y guarda el commit en `feat/<id>` en cada repo afectado. La guía de entrega describe los comandos. [Permisos](../../../docs/permisos-codex.md)
 3. Entrega al home, con lo que el humano necesita para decidir sin abrir
    archivos:
-   - **Qué cambió:** `git -C <repo> diff --stat main...HEAD`.
+   - **Qué cambió:** resume los archivos y el comportamiento. El coordinador comprueba el resumen con el diff del repo.
    - **Toca el arnés:** si el diff toca `init.sh`, `lint.sh`, `herdr-feature.sh`
      o `.claude/`, dilo con esos archivos y por qué: lo que
      decide si está en verde no cambia en la misma entrega sin que él lo vea.
@@ -65,8 +63,6 @@ cada hallazgo.
 Van a «Cambios pedidos por el usuario» de `progress/current.md`. Si tocan
 lógica, vuelve al paso 3; si no, al 4.
 
-## Integrar (cuando el home dice «integra <id>»)
+## Cuando el humano aprueba la integración
 
-Trae `main` a tu rama en cada repo, `./init.sh` si cambió algo, y
-para una feature numérica, `./init.sh --close <id>` (se niega sin la huella y, si tocó rutas sensibles, sin
-el `APPROVED` del reviewer). Commit del cierre y avisa al home.
+El coordinador comprueba la entrega, trae `main` a la rama de cada repo de la copia y verifica la instantánea si cambió. Si hay conflictos que requieren trabajo de producto, encarga el arreglo en la misma copia. Para una feature numérica gestiona el cierre y su commit. Para una acción conserva la entrega en «Para quien siga». La skill `integrar` del home gobierna el avance a `main` y el push.

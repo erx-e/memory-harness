@@ -41,15 +41,23 @@ def probar(base):
     subprocess.run([*git, "-c", "user.name=Prueba", "-c", "user.email=prueba@example.invalid",
                     "commit", "-qm", "Arnés de prueba"], check=True)
     subprocess.run([*git, "worktree", "add", "-qb", "feat/prueba", copia], check=True)
-    for raiz, cli in ((principal, []), (copia, ["--dangerously-bypass-approvals-and-sandbox"])):
-        opciones = hook_args(raiz, cli)
+    for raiz in (principal, copia):
+        cli = []
+        opciones = hook_args(raiz, cli, aislar=raiz == copia)
         hooks = catalogo(raiz, cli + opciones)
         del_registro = [h for h in hooks if h["source"] == "project" and h["eventName"] == "postToolUse"]
         assert len(del_registro) == 3
         for hook in hooks:
             if hook["source"] in {"project", "user"}:
                 esperado = "trusted" if hook["eventName"] in {"sessionStart", "preToolUse", "postToolUse"} else "untrusted"
+                assert hook["enabled"] == (esperado == "trusted" or raiz == principal)
                 assert hook["trustStatus"] == esperado, (hook["eventName"], hook["source"], esperado)
+    # Un hook personal ya aprobado debe desaparecer de la ejecución de copias.
+    ajeno = next(h for h in catalogo(copia, []) if h["source"] == "user")
+    previas = ["-c", "hooks.state={" + json.dumps(ajeno["key"]) + "={trusted_hash=" + json.dumps(ajeno["currentHash"]) + "}}"]
+    assert next(h for h in catalogo(copia, previas) if h["key"] == ajeno["key"])["trustStatus"] == "trusted"
+    finales = catalogo(copia, previas + hook_args(copia, previas, aislar=True))
+    assert not next(h for h in finales if h["key"] == ajeno["key"])["enabled"]
     for archivo in (principal / "arnes/hooks/local.py", ejecutor):
         archivo.write_text("# cambio local")
         try:
@@ -60,14 +68,14 @@ def probar(base):
             raise AssertionError(f"Se aceptó una fuente local del home: {archivo}")
         archivo.unlink()
     assert not (base / "usuario/config.toml").exists()
-    print("OK · confianza de los hooks del home y la copia; hooks ajenos siguen sin confiar.")
+    print("OK · confianza de los hooks del home y la copia; hooks ajenos desactivados en copias, incluso con confianza previa.")
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 2:
         probar(Path(sys.argv[1]))
     else:
-        with tempfile.TemporaryDirectory(prefix="arnes-hook-") as temporal:
+        with tempfile.TemporaryDirectory(prefix="cleria-hook-") as temporal:
             base = Path(temporal)
             usuario = base / "usuario"
             usuario.mkdir()

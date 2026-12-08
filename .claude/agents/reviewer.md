@@ -33,8 +33,8 @@ ni más verificación de la que da `docs/verification.md` para su tamaño.
 
 - El diff real (`git -C <repo> diff main...HEAD` en cada repositorio tocado,
   y los archivos nuevos), no solo los informes.
-- `./init.sh --status` dice si la verificación vale para el código actual;
-  ejecuta `./init.sh` solo si dice que el código cambió.
+- El coordinador comprueba la huella con `python3 -IB arnes/verificar.py "<ruta-de-la-copia>" --estado`.
+  Pide otra verificación de la instantánea si el código cambió.
 - Cada hallazgo con `archivo:línea`, sin adivinar rutas. Lo que ya estaba mal
   antes del cambio va a «Preexistente»: no bloquea; el leader lo registra
   como deuda.

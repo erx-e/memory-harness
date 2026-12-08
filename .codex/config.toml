@@ -33,3 +33,28 @@ glob_scan_max_depth = 12
 
 [permissions.arnes.network]
 enabled = false
+
+# Una copia ve únicamente su árbol y los ejecutables/carpeta temporal que el
+# lanzador añade. Los punteros .git y los directorios Git compartidos del host
+# quedan fuera de su vista. El home conserva el historial y registra la entrega.
+[permissions.arnes-copia.filesystem]
+":minimal" = "read"
+glob_scan_max_depth = 12
+
+[permissions.arnes-copia.filesystem.":workspace_roots"]
+"." = "write"
+".git" = "deny"
+".agents" = "read"
+".codex" = "read"
+"arnes" = "read"
+".claude" = "read"
+".claude/[s]ettings.local.json" = "deny"
+"[.]playwright-cli" = "deny"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/*.pem" = "deny"
+"**/*.p12" = "deny"
+"**/*.pfx" = "deny"
+
+[permissions.arnes-copia.network]
+enabled = false

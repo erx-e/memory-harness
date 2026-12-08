@@ -170,10 +170,7 @@ Solo las de diseño tienen esa línea. Sin web, bórralas (paso 4).
 
 ## 9. Las copias
 
-En el bloque «Proyecto» de `herdr-feature.sh`: `local_files` (la config local
-que no se versiona y la copia necesita), `setup` (lo que se instala en la
-copia) y `max_copies`. Sin Herdr, el script crea la copia igual y dice dónde
-está: se abre con `claude` en esa carpeta.
+En el bloque «Proyecto» de `herdr-feature.sh`, configura las dependencias públicas reproducibles en `setup` y el límite de copias en `max_copies`. Conserva las credenciales, la configuración local privada y los sockets en el home. La verificación prepara su propio entorno desechable. Si falta Herdr, abre la copia con la orden del adaptador protegido que muestra el lanzador. [Permisos de los agentes](permisos-codex.md)
 
 ## 10. Fusionar lo que ya existe
 

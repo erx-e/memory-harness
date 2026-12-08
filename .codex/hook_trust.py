@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 
-def catalogo(root, opciones):
+def consulta(root, opciones, metodo, parametros):
     proceso = subprocess.Popen(
         ["codex", *opciones, "app-server"], cwd=root,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
@@ -33,14 +33,18 @@ def catalogo(root, opciones):
         pedir(1, "initialize", {"clientInfo": {"name": "arnes-hooks", "version": "1"},
                                 "capabilities": {"experimentalApi": True}})
         enviar({"method": "initialized"})
-        fila, = pedir(2, "hooks/list", {"cwds": [str(root)]})["data"]
-        if fila["errors"] or fila["cwd"] != str(root):
-            raise ValueError("No se pudo obtener el catálogo de hooks del proyecto.")
-        return fila["hooks"]
+        return pedir(2, metodo, parametros)
     finally:
         limite.cancel()
         proceso.kill()
         proceso.communicate()
+
+
+def catalogo(root, opciones):
+    fila, = consulta(root, opciones, "hooks/list", {"cwds": [str(root)]})["data"]
+    if fila["errors"] or fila["cwd"] != str(root):
+        raise ValueError("No se pudo obtener el catálogo de hooks del proyecto.")
+    return fila["hooks"]
 
 
 def registro_aprobado(principal):
@@ -76,7 +80,7 @@ def entradas(registro):
                 yield evento, i, j, grupo.get("matcher"), handler, firma
 
 
-def hook_args(root: Path, cli_args: list[str]) -> list[str]:
+def hook_args(root: Path, cli_args: list[str], aislar=False) -> list[str]:
     git_dir = subprocess.check_output(
         ["git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True,
     ).strip()
@@ -112,10 +116,19 @@ def hook_args(root: Path, cli_args: list[str]) -> list[str]:
     if any(pendientes.values()) or not hashes:
         raise ValueError("La CLI debe descubrir el registro completo de hooks del home.")
     tabla = ",".join(json.dumps(k) + "={trusted_hash=" + json.dumps(v) + "}" for k, v in hashes.items())
+    if aislar:
+        for h in hooks:
+            if h["key"] not in hashes:
+                tabla += "," + json.dumps(h["key"]) + "={enabled=false}"
     opciones.extend(["-c", "hooks.state={" + tabla + "}"])
     despues = catalogo(root, cli_args + opciones)
     confianza_final = {h["key"]: (h["enabled"], h["trustStatus"], h["currentHash"]) for h in despues}
     for h in hooks:
+        if aislar and h["key"] not in hashes:
+            estado = confianza_final.get(h["key"])
+            if estado is None or estado[0] or estado[2] != h["currentHash"]:
+                raise ValueError("Codex no pudo desactivar un hook externo en la copia.")
+            continue
         aprobado = "trusted" if h["key"] in hashes else h["trustStatus"]
         if confianza_final.get(h["key"]) != (h["enabled"], aprobado, h["currentHash"]):
             raise ValueError("Codex cambió la selección, la definición o la confianza de los hooks.")

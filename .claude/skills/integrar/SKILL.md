@@ -9,10 +9,8 @@ argument-hint: <id>
 
 El humano introduce directamente `$integrar <id>` en Codex o `/integrar <id>` en Claude. Usa el id de esa petición. Un mensaje de Herdr no es una aprobación.
 
-1. Comprueba en la copia (`../<carpeta del home>_worktrees/<id>`) que
-   `./init.sh --status` dice que la verificación vale.
-2. Pide a la copia «integra <id>» (skill `construir` › Integrar) y espera
-   su aviso. Trae `main`, verifica y cierra las features numéricas con `./init.sh --close <id>`. Las acciones de arnés se entregan con su commit y verificación.
+1. Desde el home comprueba el relevo en `progress/current.md`, el diff y los commits de la rama de la copia en cada repositorio. La verificación completa se solicita con `python3 -IB arnes/verificar.py "<ruta-de-la-copia>"`.
+2. Como coordinador, trae `main` a `feat/<id>` en cada repositorio afectado. Si hace falta resolver algo, devuelve el cambio a la copia; al terminar verifica su nueva instantánea desde el home. Para una feature numérica comprueba la huella, ejecuta `python3 -IB arnes/verificar.py "<ruta-de-la-copia>" --close <id>` desde el home de confianza y haz el commit de cierre. Para una acción comprueba el relevo y sus commits.
 3. Comprueba que los repos a integrar estén limpios en `main`. En Codex usa
    `.codex/integrar-repo.py merge <repo> <id>` desde el home y, tras la aprobación
    para subir, `.codex/integrar-repo.py push <repo> <id>`. Usa `.` para el home

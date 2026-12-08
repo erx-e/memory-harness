@@ -66,7 +66,10 @@ def main():
     root = Path(raiz).resolve()
     evento = json.load(sys.stdin)
     if evento["hook_event_name"] == "SessionStart":
-        inicio(root)
+        if cliente == "codex" and (root / ".git").is_file():
+            print("Copia protegida. Consulta progress/current.md. El home coordina la verificación y los commits.")
+        else:
+            inicio(root)
         return 0
     decision, motivo = previo(evento, root)
     if decision == "ask" and cliente == "claude":

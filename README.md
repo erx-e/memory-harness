@@ -91,7 +91,7 @@ esquiva: corrige la causa o para y te lo dice.
 |---|---|---|
 | (a) Los secretos no se leen | Ningún agente abre un `.env`, una clave privada o un certificado | Perfil de permisos del cliente. [Codex](docs/permisos-codex.md) y [Claude](.claude/settings.json) |
 | (b) El push y la integración en `main`, solo con tu aprobado | Lo construido no llega a `main` ni sale a internet sin que tú digas «sí» en pantalla | Permisos del cliente y la invocación directa de la skill `integrar` en el home |
-| (c) En el home no se escribe código; una copia no hace push | El home acuerda y la copia construye; solo el home, contigo, integra | El perfil de Codex y el hook de Claude |
+| (c) En el home no se escribe código; una copia no hace push | El home acuerda y la copia construye; solo el home, contigo, integra | Los sandboxes de Codex y Claude y las guardas del arnés |
 | (d) Nada se entrega sin `./init.sh` en verde | Una feature no se cierra si su código no pasó la verificación completa | La huella que deja [`init.sh`](init.sh) en `.claude/state/`, que solo escriben los scripts |
 | (e) Lo sensible espera tu aprobado | Lo que el proyecto marca como sensible (por ejemplo, el dinero o los datos personales) no se lanza sin tu aprobado del plan y no se cierra sin un revisor que lo apruebe | [`herdr-feature.sh`](herdr-feature.sh) al lanzar; `./init.sh --close` al cerrar, por las rutas que declara el proyecto |
 
@@ -123,8 +123,7 @@ código sin git propio viaja dentro de la copia del home. La copia la crea
 
 - se niega si lo que la copia necesita (el plan, la cola) no está en un
   commit, si ya hay dos copias o si una feature sensible no lleva tu aprobado;
-- instala lo que el proyecto diga y abre la sesión en Herdr con los permisos
-  del cliente elegido;
+- prepara las dependencias públicas declaradas y abre el agente con su perfil aislado de copia;
 - al cerrar, registra las métricas disponibles para esa sesión en `progress/pasos.md`.
 
 **Ninguna copia espera a otra.** Lo compartido se reparte, no se reserva: los
@@ -167,14 +166,12 @@ tú pides  →  acordar  →  tu «sí»  →  lanzar  →  construir en la copi
      navegador, con capturas y datos inventados;
    - **revisa:** si es `large` o sensible, el `reviewer`, con el contexto
      limpio, y en lo sensible además una revisión de seguridad;
-   - **verifica:** `./init.sh` en verde, commit en cada repositorio y entrega
-     al home.
+   - **entrega:** deja los archivos y las pruebas locales. Desde el home, el coordinador verifica una instantánea, revisa el diff y hace los commits en la rama de la copia.
 5. **Pruebas el resultado.** La entrega te dice, sin abrir archivos, qué
    cambió, cómo se probó, qué no cubren las pruebas, el riesgo y cómo se
    revierte. Pides cambios o invocas la skill `integrar` directamente en el home (`$integrar <id>` en Codex o `/integrar <id>` en Claude).
 6. **Integrar** (skill [`integrar`](.claude/skills/integrar/SKILL.md), que
-   solo arrancas tú). La copia trae `main`, verifica y cierra la feature; el
-   home hace el merge `--ff-only` y el push con tu aprobación, cierra la copia, anota la deuda que quede y lanza la siguiente.
+   solo arrancas tú). El coordinador actualiza la rama de la copia, verifica la instantánea final y cierra la feature. En el home hace el merge `--ff-only` y el push con tu aprobación, cierra la copia, anota la deuda que quede y lanza la siguiente.
 
 | Tamaño | Qué cambia | Quién implementa | Qué se escribe antes |
 |---|---|---|---|

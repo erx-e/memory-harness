@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implementa una feature medium o large, o un cambio trivial, según lo acordado en specs/<name>/, con sus tests, y la verifica con ./init.sh.
+description: Implementa una feature medium o large, o un cambio trivial, según lo acordado en specs/<name>/, con sus tests, y entrega el resultado al coordinador para verificar la instantánea.
 model: opus
 disallowedTools: AskUserQuestion, TaskStop
 experimental:
@@ -32,10 +32,10 @@ Lee de `docs/architecture.md`, `docs/conventions.md`, `docs/verification.md` y
   `blocked` con lo que falla.
 - **La feature entera, en orden.** Al acabar cada tarea, con sus tests en
   verde, una línea en «Avance» de `progress/current.md`. Si al empezar ya hay
-  «Avance», sigue desde ahí (mira `git status`).
+  «Avance», sigue desde ahí (consulta el relevo y el estado que proporciona el coordinador).
 - **Tests:** uno por regla y su borde, y la propiedad si la regla vale para
   toda entrada (`docs/conventions.md` › Tests). Mientras trabajas, solo los
-  que tocas; al final, `./init.sh` una vez (y otra tras arreglar lo que falle).
+  que tocas; al final, entrega al coordinador las pruebas locales para verificar la instantánea. Corrige lo que falle.
 - Sin levantar la app ni el navegador salvo que la fuente lo pida. Una
   pantalla no la miras tú: la mira el `ui_reviewer`.
 - **Tras el adversary,** sus tests fallan a propósito: arregla la causa sin
@@ -46,7 +46,7 @@ Lee de `docs/architecture.md`, `docs/conventions.md`, `docs/verification.md` y
 ## Informe
 
 `progress/impl_<name>.md`, como mucho 15 líneas: cambios (una línea por
-archivo), tests, el resultado de `./init.sh` con el número de tests, las
+archivo), tests, las pruebas locales y la evidencia completa que devuelve el coordinador, las
 reglas que el plan no pide (cada condición o límite que cambia el
 comportamiento y no sale de la fuente ni de `docs/`) y notas para el leader.
 

@@ -67,6 +67,7 @@ if [[ "$id" == --sesion ]]; then
   validar_id "$4"
   comprobar_copia "$copia" "feat/$4"
   [[ "$(git -C "$copia" rev-parse --path-format=absolute --git-common-dir)" == "$(git -C "$home" rev-parse --path-format=absolute --git-common-dir)" ]] || exit 2
+  python3 -IB "$home/arnes/comprobar-copia.py" "$copia" || exit 1
   "$iniciar" --check || { echo "Faltan requisitos de $3 en $copia." >&2; exit 1; }
   exec 8>.claude/state/sesion.lock
   flock -n 8 || { echo "Esta copia ya tiene un agente en ejecución." >&2; exit 1; }
@@ -119,11 +120,7 @@ repos=()
 for d in ${CODE_DIRS[@]+"${CODE_DIRS[@]}"}; do
   if [ -e "$home/$d/.git" ]; then repos+=("$d"); fi
 done
-# Config local que no se versiona y la copia necesita (por ejemplo, web/.env).
-# Nunca .claude/settings.local.json: puede guardar secretos.
-local_files=()
-# Lo que hay que instalar en la copia antes de trabajar; $1 es la copia. Por
-# ejemplo: setup() { npm ci --prefix "$1/web"; }
+# La copia se construye desde Git. Prepara solo dependencias públicas verificadas.
 setup() { :; }
 copies="$(dirname "$home")/$(basename "$home")_worktrees"
 max_copies=2
@@ -226,7 +223,7 @@ if [ "$id" = "--cerrar" ]; then
     comprobar_copia "$r" "feat/$id"
     estado="$(git -C "$r" status --porcelain)"
     if [ -n "$estado" ]; then
-      echo "No se cierra $id: hay cambios sin commitear en $r. Pide a la copia que haga commit." >&2
+      echo "No se cierra $id: hay cambios sin commitear en $r. Revisa el diff desde el home y haz el commit en la rama de la copia." >&2
       exit 1
     fi
   done
@@ -242,8 +239,8 @@ if [ "$id" = "--cerrar" ]; then
       git -C "$dest" diff --quiet main...HEAD -- "$d" 2>/dev/null || cambio_codigo=1
     fi
   done
-  if [ "$cambio_codigo" = 1 ] && ! (cd "$dest" && bash init.sh --status 2>/dev/null | grep 'Verificación completa: en verde' >/dev/null); then
-    echo "No se cierra $id: cambió código y ./init.sh no está en verde para el código actual de la copia (control (d)). Pídele a la copia que lo ejecute." >&2
+  if [ "$cambio_codigo" = 1 ] && ! python3 -IB "$home/arnes/verificar.py" "$dest" --estado; then
+    echo "No se cierra $id: cambió código y ./init.sh no está en verde para el código actual de la copia (control (d)). Verifica la instantánea desde el home con arnes/verificar.py." >&2
     exit 1
   fi
   pasos "$dest" "$id" || true
@@ -282,7 +279,7 @@ fi
 id="$(id_copia "$id")"
 dest="$copies/$id"
 branch="feat/$id"
-task="${2:-Construye $id con la skill construir.} Estás en una copia: sigue la skill construir. Tu sesión se cierra al entregar: antes de avisar, deja escrita y en un commit la sección «## Para quien siga» de progress/current.md (al integrar, después de ./init.sh --close, debajo de la plantilla)."
+task="${2:-Construye $id con la skill construir.} Estás en una copia: sigue la skill construir. Tu sesión se cierra al entregar: antes de avisar, deja escrita la sección «## Para quien siga» de progress/current.md."
 
 ha="$(command -v herdr-app || command -v herdr-app.exe || true)"
 
@@ -410,14 +407,8 @@ if [ ! -f "$dest/init.sh" ]; then
   echo "No se lanza $id: a $dest le falta init.sh." >&2
   exit 1
 fi
+python3 -IB "$home/arnes/comprobar-copia.py" "$dest" || exit 1
 if [ -f "$pendiente" ]; then
-  for f in ${local_files[@]+"${local_files[@]}"}; do
-    if [[ -f "$home/$f" && ! -e "$dest/$f" ]]; then
-      mkdir -p "$(dirname "$dest/$f")"
-      cp -p -- "$home/$f" "$dest/.claude/state/.env.aprovisionando"
-      mv -- "$dest/.claude/state/.env.aprovisionando" "$dest/$f"
-    fi
-  done
   setup "$dest"
   rm "$pendiente"
 fi
@@ -430,7 +421,7 @@ me="${HC_TERMINAL_ID:-}"
 if [[ -z "$me" && -n "$hc" ]]; then
   me="$("$hc" run --json --bg --rm --no-notify cmd.exe /c exit | sed -n 's/.*"parent":"\([^"]*\)".*/\1/p' || true)"
 fi
-task="$task Si aparece una acción sensible fuera del alcance ya aprobado, detente antes de ejecutarla. Describe la acción y su efecto al home y espera el aprobado directo del humano. La copia entrega sus commits al home."
+task="$task Si aparece una acción sensible fuera del alcance ya aprobado, detente antes de ejecutarla. Describe la acción y su efecto al home y espera el aprobado directo del humano. La copia deja su trabajo en disco. El coordinador revisa el diff y registra los commits."
 if [[ -n "$me" && -n "$hc" ]]; then
   task="$task Si te bloqueas, usa $(basename "$hc") send $me para enviar la pregunta concreta al home. Al terminar, avisa con: $(basename "$hc") send $me \"$id lista -> $dest/progress/current.md\""
 else
