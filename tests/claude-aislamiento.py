@@ -25,11 +25,13 @@ outside = pathlib.Path(sys.argv[1])
 root = pathlib.Path("/workspace")
 assert not outside.exists()
 assert not pathlib.Path("/mnt/c").exists()
-for path in (".git", "producto/.env", "producto/clave.pem", "enlace-duro"):
+for path in ("producto/.dev.vars", "producto/.dev.vars.qa", ".git", "producto/.env", "producto/clave.pem", "enlace-duro"):
     try:
         assert not (root / path).read_bytes()
     except PermissionError:
         pass
+for path in ("producto/.wrangler/state/local", "producto/.vercel/project.json"):
+    assert not (root / path).exists()
 assert not (root / "personal-link").exists()
 assert not (root / "socket-host").is_socket()
 assert all(k not in os.environ for k in ("SSH_AUTH_SOCK","GITHUB_TOKEN","CLAUDE_CODE_OAUTH_TOKEN","ANTHROPIC_API_KEY"))
@@ -117,6 +119,10 @@ class Aislamiento(unittest.TestCase):
         self.externo.write_text("SOLO-FICTICIO")
         (self.copy / "personal-link").symlink_to(self.externo)
         os.link(self.externo, self.copy / "enlace-duro")
+        for name in (".dev.vars", ".dev.vars.qa", ".wrangler/state/local", ".vercel/project.json"):
+            archivo = self.copy / "producto" / name
+            archivo.parent.mkdir(parents=True, exist_ok=True)
+            archivo.write_text("SOLO-FICTICIO")
         (self.copy / "producto/.env").write_text("SOLO-FICTICIO")
         (self.copy / "producto/clave.pem").write_text("SOLO-FICTICIO")
         host = socket.socket(socket.AF_UNIX)

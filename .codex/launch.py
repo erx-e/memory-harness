@@ -13,6 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hook_trust import hook_args
 from reglas_copia import vista_reglas
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "arnes/hooks"))
+from privados import despliegue_privado
 
 try:
     import tomllib
@@ -37,6 +39,21 @@ def toml(value):
 def perfiles():
     with Path(__file__).with_name("config.toml").open("rb") as file:
         return tomllib.load(file)["permissions"]
+
+
+def ocultar_privados(root, workspace, copia=False):
+    # El kernel protege rutas exactas aunque una copia antigua conserve config.
+    # Los patrones cubren además archivos que aparezcan entre herramientas.
+    for carpeta, dirs, archivos in os.walk(root, followlinks=False):
+        for nombre in [*dirs, *archivos]:
+            path = Path(carpeta, nombre)
+            if despliegue_privado(Path(nombre)) or (copia and (nombre == ".env" or nombre.startswith(".env.") or
+                nombre.lower().endswith((".pem", ".p12", ".pfx")) or path.is_socket() or path.is_fifo())):
+                if path.is_symlink():
+                    raise ValueError("Hay un enlace en una ubicación privada de la sesión; debe revisarlo el operador.")
+                workspace[str(path.relative_to(root))] = "deny"
+        # Nunca recorrer metadatos Git ni archivos privados de grabación.
+        dirs[:] = [d for d in dirs if d not in (".git", ".playwright-cli") and not despliegue_privado(Path(d))]
 
 
 def perfil_copia(root, tmpdir, perfil, dirs):
@@ -89,18 +106,7 @@ def perfil_copia(root, tmpdir, perfil, dirs):
     for script in ("codex-home.sh", "herdr-feature.sh", "init.sh", "lint.sh"):
         if (root / script).is_file():
             workspace[script] = "read"
-    # El kernel protege rutas exactas aunque una copia antigua conserve config.
-    # Los patrones cubren además archivos que aparezcan entre herramientas.
-    for carpeta, dirs, archivos in os.walk(root, followlinks=False):
-        for nombre in [*dirs, *archivos]:
-            path = Path(carpeta, nombre)
-            if (nombre == ".env" or nombre.startswith(".env.") or
-                nombre.lower().endswith((".pem", ".p12", ".pfx")) or path.is_socket() or path.is_fifo()):
-                if path.is_symlink():
-                    raise ValueError("Hay un enlace en una ubicación privada de la copia; debe revisarlo el home.")
-                workspace[str(path.relative_to(root))] = "deny"
-        # Nunca recorrer metadatos Git ni archivos privados de grabación.
-        dirs[:] = [d for d in dirs if d not in (".git", ".playwright-cli")]
+    ocultar_privados(root, workspace, copia=True)
     for privado in (".claude/settings.local.json", ".playwright-cli"):
         if (root / privado).exists():
             workspace[privado] = "deny"
@@ -139,6 +145,7 @@ def policy(root, tmpdir, home=None):
     for script in ("init.sh", "lint.sh", "herdr-feature.sh", "codex-home.sh"):
         if (root / script).is_file():
             workspace[script] = "read"
+    ocultar_privados(root, workspace)
     # Solo comparte el relevo de worktrees registrados en el mismo git.
     # Mantiene el resto del árbol (incluida la configuración de la copia) fuera.
     copies = root.parent / (root.name + "_worktrees")

@@ -68,6 +68,10 @@ Bastaba un test por regla y borde, la compilación y `./init.sh`.
 <Qué se verifica y contra qué entorno. Acompáñalo de un ejemplo corto. Si el
 proyecto no lo necesita, borra este nivel.>
 
+### Estado local de Cloudflare y Vercel
+
+La configuración pública del proyecto, como `wrangler.jsonc`, se versiona y se verifica. Para usar Wrangler en desarrollo o ejecutar pruebas que creen `.wrangler/`, usa una copia temporal sin credenciales de despliegue y datos de prueba. Herdr rechaza las copias que contengan `.dev.vars`, sus variantes por entorno o los directorios locales `.wrangler/` y `.vercel/`. El verificador excluye esos archivos y directorios de su instantánea.
+
 ## Recorrido manual (excepcional)
 
 Solo si el plan o el spec aprobado lo justifica. <Cómo arrancar la app (el

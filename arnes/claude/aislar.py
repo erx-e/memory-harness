@@ -2,12 +2,16 @@
 import ctypes
 import errno
 import os
+import sys
 from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sysconfig
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from privados import despliegue_privado
 
 BWRAP = "/usr/bin/bwrap"
 SISTEMA = ("/usr/bin", "/usr/lib64", "/usr/lib/" + sysconfig.get_config_var("MULTIARCH"),
@@ -50,7 +54,7 @@ def filtro(fd):
 
 def privado(path):
     name = path.name.lower()
-    return (name in PRIVADOS or (name.startswith(".env.") and name != ".env.example")
+    return (despliegue_privado(path) or name in PRIVADOS or (name.startswith(".env.") and name != ".env.example")
             or (name.startswith("appsettings") and name.endswith(".json") and name != "appsettings.example.json")
             or path.suffix.lower() in (".key", ".pem", ".p12", ".pfx"))
 

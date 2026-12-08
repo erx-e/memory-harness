@@ -5,7 +5,11 @@ import re
 import shlex
 import subprocess
 from functools import lru_cache
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from privados import despliegue_privado
 
 SELLO = Path(".claude/state")
 AVISO_PUSH = "(c) La copia entrega al home. El push se hace en el home."
@@ -86,6 +90,8 @@ def ruta_archivo(valor, cwd):
 
 
 def secreto(path):
+    if despliegue_privado(path):
+        return True
     nombre = path.name.lower()
     return (nombre == ".env" or nombre.startswith(".env.")
             or path.suffix.lower() in (".key", ".pem", ".p12", ".pfx")

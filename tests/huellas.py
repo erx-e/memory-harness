@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Comprueba las entradas que pueden cambiar entre un checkout y su instantánea."""
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -39,6 +40,27 @@ class Huellas(unittest.TestCase):
         (self.app / "enlace").unlink()
         (self.app / "enlace").symlink_to("otro")
         self.assertNotEqual(firma(self.root, "producto"), borrado)
+
+    def test_estado_local_de_despliegue(self):
+        comprobar = runpy.run_path(str(Path(__file__).resolve().parents[1] / "arnes/comprobar-copia.py"))["comprobar"]
+        origen = firma(self.root, "producto")
+        for name in (".dev.vars", ".dev.vars.qa", ".wrangler/state/local", ".vercel/project.json"):
+            with self.subTest(name=name):
+                archivo = self.app / name
+                archivo.parent.mkdir(parents=True, exist_ok=True)
+                archivo.write_text("SOLO-FICTICIO")
+                self.assertIsNone(entrada(self.root, archivo.relative_to(self.root)))
+                self.assertEqual(firma(self.root, "producto"), origen)
+                with self.assertRaises(ValueError):
+                    comprobar(self.root)
+                archivo.unlink()
+                for parent in archivo.parents:
+                    if parent == self.app:
+                        break
+                    parent.rmdir()
+        (self.app / "wrangler.jsonc").write_text("{}")
+        comprobar(self.root)
+        self.assertNotEqual(firma(self.root, "producto"), origen)
 
     def test_privados_y_sello(self):
         (self.app / ".env").write_text("dato sintético")

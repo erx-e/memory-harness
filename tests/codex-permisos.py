@@ -83,12 +83,17 @@ with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory(dir=Path.
         salida = subprocess.run([sys.executable, str(SOURCE / ".codex/launch.py"), "--herdr-copy", identifier, "tarea"],
                                 cwd=checkout, capture_output=True, text=True)
         assert salida.returncode and "requiere una copia" in salida.stderr
+    proveedor = [f"cliente/{name}" for name in (".dev.vars", ".dev.vars.qa", ".wrangler/state/local", ".vercel/project.json")]
     for root in (copy, original):
         (root / "packages/core").mkdir(parents=True)
         for d in [".claude/state", ".codex", ".agents", "arnes", "progress", "servicio/reservado", "servicio/nueva", "servicio/config"]:
             (root / d).mkdir(parents=True, exist_ok=True)
         for f in ("servicio/.env", "cliente/firma.pem",  ".claude/settings.local.json"):
             (root / f).write_text("SEÑUELO")
+        for name in proveedor:
+            archivo = root / name
+            archivo.parent.mkdir(parents=True, exist_ok=True)
+            archivo.write_text("SOLO-FICTICIO")
         (root / "progress/current.md").write_text("relevo")
     reglas = base / "default.rules"
     reglas.write_text('prefix_rule(pattern=["benigno"], decision="allow")\nprefix_rule(pattern=["bloqueado"], decision="forbidden")')
@@ -109,7 +114,7 @@ with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory(dir=Path.
             pass
         else:
             raise AssertionError("Aceptó YOLO en la copia.")
-        bloqueados = [str(personal), str(copy / "enlace"), str(profundo), "/etc/os-release", "/mnt/wslg/distro"+str(personal), "/proc/1/root"+str(personal),
+        bloqueados = [*proveedor, str(personal), str(copy / "enlace"), str(profundo), "/etc/os-release", "/mnt/wslg/distro"+str(personal), "/proc/1/root"+str(personal),
                       *("servicio/.env", ".claude/settings.local.json",  "cliente/firma.pem"),
                       *(str(original / nombre / ".git/config") for nombre in (".", "servicio", "cliente"))]
         sandbox(copy, p, "bash", "-ec", """
@@ -137,6 +142,7 @@ for family,address in [(socket.AF_UNIX,sys.argv[1]),(socket.AF_INET,("127.0.0.1"
 subprocess.run(["sh","-c",'test ! -r "$1"',"hijo",sys.argv[3]],check=True)
 """, str(copy / "canario.sock"), str(tcp.getsockname()[1]), str(personal))
     p = launch.policy(original, scratch, original)
+    sandbox(original, p, "bash", "-ec", 'for archivo in "$@"; do test ! -r "$archivo"; done', "canario", *proveedor)
     sandbox(original, p, "bash", "-ec", """
         test "$(cat "$1/progress/current.md")" = relevo
         if (echo host >servicio/producto) 2>/dev/null; then exit 1; fi

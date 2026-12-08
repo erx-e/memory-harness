@@ -2,11 +2,15 @@
 from contextlib import contextmanager
 import hashlib
 import os
+import sys
 from pathlib import Path
 import stat
 import subprocess
 
-CONTROLES = ("init.sh", "lint.sh", "arnes/huellas.py", "arnes/verificar.py")
+sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))
+from privados import despliegue_privado
+
+CONTROLES = ("init.sh", "lint.sh", "arnes/huellas.py", "arnes/hooks/privados.py", "arnes/verificar.py")
 
 
 def git(root, *args):
@@ -17,7 +21,7 @@ def git(root, *args):
 
 def privado(path):
     name = path.name.lower()
-    return (name in {".npmrc", ".netrc", ".git-credentials", "settings.local.json", ".claude.json", ".gitconfig", ".gitcookies", ".pypirc", "nuget.config"} or
+    return (despliegue_privado(path) or name in {".npmrc", ".netrc", ".git-credentials", "settings.local.json", ".claude.json", ".gitconfig", ".gitcookies", ".pypirc", "nuget.config"} or
             name == ".env" or (name.startswith(".env.") and name != ".env.example") or
             (name.startswith("appsettings") and name.endswith(".json") and name != "appsettings.example.json") or
             name.endswith((".p12", ".pfx", ".pem", ".key")) or
